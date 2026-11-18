@@ -44,6 +44,7 @@ class ProductController extends Controller
                     'id' => $v->id,
                     'product_id' => $v->product_id,
                     'name' => $v->name,
+                    'description' => $v->description,
                     'type' => $v->type->value,
                     'delivery_type' => $v->delivery_type?->value ?? 'STOCK',
                     'buyer_fields' => $v->buyer_fields ?? [],

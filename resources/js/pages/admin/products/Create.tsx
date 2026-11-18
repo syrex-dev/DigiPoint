@@ -496,9 +496,6 @@ export default function ProductCreate() {
                                 <div className="pt-2 border-t border-border flex items-center justify-between gap-1 text-[11px]">
                                     <div className="flex items-center gap-1 flex-wrap">
                                         <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
-                                            Sewa
-                                        </span>
-                                        <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
                                             Beli
                                         </span>
                                         {data.has_warranty && (

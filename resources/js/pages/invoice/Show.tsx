@@ -767,9 +767,9 @@ export default function InvoiceShow({
                             <span className="font-semibold text-text">{order.variant.name}</span>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span>Tipe Pesanan</span>
+                            <span>Tipe Paket</span>
                             <span className="font-semibold text-text">
-                                {order.order_type === 'RENT' ? 'Sewa Harian' : 'Beli Akun'}
+                                {order.order_type === 'RENT' ? 'Beli Berdurasi' : 'Beli Permanen'}
                             </span>
                         </div>
                         <div className="flex justify-between items-center">

@@ -59,8 +59,17 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
                         <span className={`text-xs font-semibold truncate block ${isDisabled ? 'text-text-2' : 'text-text'}`}>
                             {variant.name}
                         </span>
-                        <span className="text-[11px] text-text-2 block">
-                            {variant.duration_hours >= 24
+                        {variant.description && (
+                            <p className="text-[10px] text-text-3 line-clamp-1 truncate mt-0.5 max-w-[180px]">
+                                {variant.description}
+                            </p>
+                        )}
+                        <span className="text-[11px] text-text-2 block mt-0.5">
+                            {!variant.duration_hours || variant.duration_hours === 0
+                                ? 'Akses Permanen'
+                                : variant.duration_hours >= 720
+                                ? `${variant.duration_hours / 720} Bulan (${Math.round(variant.duration_hours / 24)} Hari)`
+                                : variant.duration_hours >= 24
                                 ? `${Math.round(variant.duration_hours / 24)} Hari`
                                 : `${variant.duration_hours} Jam`}
                         </span>
@@ -89,7 +98,7 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
                         </span>
                     ) : (
                         <span className="text-[11px] text-text-2">
-                            Beli Akun
+                            Akses Penuh
                         </span>
                     )}
                 </div>

@@ -91,27 +91,6 @@ export function CatalogToolbar({
 
             {/* Filter & Sort Controls Row (scrollable on mobile) */}
             <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none shrink-0">
-                {/* Type Segment Control */}
-                <div className="h-8 md:h-9 p-0.5 bg-surface-2 border border-border rounded-lg inline-flex items-center shrink-0">
-                    {typeSegments.map((seg) => {
-                        const isActive = selectedType === seg.value;
-                        return (
-                            <button
-                                key={seg.value}
-                                type="button"
-                                onClick={() => onTypeChange(seg.value)}
-                                className={`h-full px-2.5 sm:px-3 text-xs font-medium rounded-md transition-all ${
-                                    isActive
-                                        ? 'bg-surface text-text shadow-sm border border-border/50'
-                                        : 'text-text-2 hover:text-text'
-                                }`}
-                            >
-                                {seg.label}
-                            </button>
-                        );
-                    })}
-                </div>
-
                 {/* Category Dropdown (hidden if <= 1 category) */}
                 {categories.length > 1 && (
                     <div className="relative shrink-0">

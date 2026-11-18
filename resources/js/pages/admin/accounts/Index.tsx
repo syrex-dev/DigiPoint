@@ -475,7 +475,7 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
             <div className="space-y-6">
                 <PageHeader
                     title="Stok Unit & Akses Digital"
-                    description="Manajemen inventaris kredensial akun, link invite, voucher, dan lisensi digital (Sewa & Beli)."
+                    description="Manajemen inventaris kredensial akun, link invite, voucher, dan lisensi produk digital."
                 >
                     <div className="flex items-center gap-2">
                         <button
@@ -535,11 +535,11 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                                     </div>
                                     <div className="flex items-center justify-between text-xs font-mono">
                                         <div className="flex items-center gap-1 text-info">
-                                            <span className="text-[10px] uppercase font-sans font-medium text-text-3">Sewa:</span>
+                                            <span className="text-[10px] uppercase font-sans font-medium text-text-3">Berdurasi:</span>
                                             <span className="font-bold">{s.available_rent}</span>
                                         </div>
                                         <div className="flex items-center gap-1 text-accent-text">
-                                            <span className="text-[10px] uppercase font-sans font-medium text-text-3">Beli:</span>
+                                            <span className="text-[10px] uppercase font-sans font-medium text-text-3">Permanen:</span>
                                             <span className="font-bold">{s.available_buy}</span>
                                         </div>
                                     </div>
@@ -601,9 +601,9 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                         }}
                         className="h-8 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
                     >
-                        <option value="">Semua Kategori (RENT / BUY)</option>
-                        <option value="RENT">RENT (Sewa)</option>
-                        <option value="BUY">BUY (Beli)</option>
+                        <option value="">Semua Tipe Paket</option>
+                        <option value="RENT">Beli Berdurasi</option>
+                        <option value="BUY">Beli Permanen / Full</option>
                     </select>
 
                     {/* Filter Status */}
@@ -683,12 +683,12 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3">
-                                                        <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${
+                                                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                                             acc.kind === 'RENT'
                                                                 ? 'bg-info/15 text-info border border-info/30'
                                                                 : 'bg-accent/15 text-accent-text border border-accent/30'
                                                         }`}>
-                                                            {acc.kind}
+                                                            {acc.kind === 'RENT' ? 'Berdurasi' : 'Permanen'}
                                                         </span>
                                                     </td>
                                                     <td className="px-4 py-3">
@@ -1090,8 +1090,8 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                                         required
                                         className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
                                     >
-                                        <option value="RENT">RENT (Sewa Harian)</option>
-                                        <option value="BUY">BUY (Beli / Langganan)</option>
+                                        <option value="RENT">Beli Berdurasi</option>
+                                        <option value="BUY">Beli Permanen / Full</option>
                                     </select>
                                     {singleForm.errors.kind && <p className="text-[11px] text-danger">{singleForm.errors.kind}</p>}
                                 </div>
@@ -1492,8 +1492,8 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                                     required
                                     className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
                                 >
-                                    <option value="RENT">RENT (Sewa Harian)</option>
-                                    <option value="BUY">BUY (Beli / Langganan)</option>
+                                    <option value="RENT">Beli Berdurasi</option>
+                                    <option value="BUY">Beli Permanen / Full</option>
                                 </select>
                                 {bulkForm.errors.kind && <p className="text-[11px] text-danger">{bulkForm.errors.kind}</p>}
                             </div>

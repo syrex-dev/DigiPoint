@@ -472,7 +472,7 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                         {order.product_name}
                                     </div>
                                     <div className="text-text-2 text-[11px]">
-                                        Tipe {order.order_type === 'RENT' ? 'Sewa Harian' : 'Beli Akun'}
+                                        Tipe {order.order_type === 'RENT' ? 'Beli Berdurasi' : 'Beli Permanen'}
                                     </div>
                                 </div>
 

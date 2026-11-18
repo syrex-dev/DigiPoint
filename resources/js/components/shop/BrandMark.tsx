@@ -59,30 +59,23 @@ export function BrandMark({
     }
 
     // 2. Custom uploaded logo takes precedence if uploaded by admin
-    if (storeLogo && showLogo) {
+    if ((storeLogo || storeLogoDark) && showLogo) {
         const renderLogoImg = () => {
-            if (storeLogoDark) {
-                return (
-                    <>
-                        <img
-                            src={storeLogo}
-                            alt={storeName}
-                            className={`dark:hidden ${effectiveLogoClass}`}
-                        />
-                        <img
-                            src={storeLogoDark}
-                            alt={storeName}
-                            className={`hidden dark:block ${effectiveLogoClass}`}
-                        />
-                    </>
-                );
-            }
+            const lightSrc = storeLogo || '/brand/logo-light.svg';
+            const darkSrc = storeLogoDark || storeLogo || '/brand/logo-dark.svg';
             return (
-                <img
-                    src={storeLogo}
-                    alt={storeName}
-                    className={effectiveLogoClass}
-                />
+                <>
+                    <img
+                        src={lightSrc}
+                        alt={storeName}
+                        className={`dark:hidden ${effectiveLogoClass}`}
+                    />
+                    <img
+                        src={darkSrc}
+                        alt={storeName}
+                        className={`hidden dark:block ${effectiveLogoClass}`}
+                    />
+                </>
             );
         };
 

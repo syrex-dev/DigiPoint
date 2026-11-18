@@ -26,6 +26,7 @@ import {
 interface VariantItem {
     id: number;
     name: string;
+    description?: string | null;
     type: 'RENT' | 'BUY';
     rent_duration?: string | null;
     duration_hours: number | null;
@@ -120,6 +121,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
     const [editingVariant, setEditingVariant] = useState<VariantItem | null>(null);
     const [variantForm, setVariantForm] = useState<{
         name: string;
+        description: string;
         type: 'RENT' | 'BUY';
         rent_duration: string;
         duration_hours: number | null;
@@ -140,6 +142,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
         stock_limit: number | null;
     }>({
         name: '',
+        description: '',
         type: 'RENT',
         rent_duration: 'ONE_DAY',
         duration_hours: 24,
@@ -187,6 +190,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
         setEditingVariant(null);
         setVariantForm({
             name: '',
+            description: '',
             type: 'RENT',
             rent_duration: 'ONE_DAY',
             duration_hours: 24,
@@ -208,6 +212,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
         setEditingVariant(v);
         setVariantForm({
             name: v.name,
+            description: v.description || '',
             type: v.type,
             rent_duration: v.rent_duration || 'ONE_DAY',
             duration_hours: v.duration_hours,
@@ -271,11 +276,11 @@ export default function ProductEdit({ product, variants }: EditProps) {
             return;
         }
         if (variantForm.type === 'RENT' && !variantForm.rent_duration) {
-            setVariantError('Durasi sewa wajib dipilih.');
+            setVariantError('Durasi paket wajib dipilih.');
             return;
         }
         if (variantForm.type === 'BUY' && variantForm.duration_hours !== null && variantForm.duration_hours % 720 !== 0) {
-            setVariantError('Durasi tipe Beli harus kelipatan 720 jam (30 hari) atau kosongkan untuk tanpa durasi.');
+            setVariantError('Durasi tipe Beli Permanen harus kelipatan 720 jam (30 hari) atau kosongkan untuk tanpa durasi.');
             return;
         }
 
@@ -283,6 +288,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
 
         const payload = {
             name: variantForm.name.trim(),
+            description: variantForm.description.trim() || null,
             type: variantForm.type,
             rent_duration: variantForm.type === 'RENT' ? variantForm.rent_duration : null,
             duration_hours: variantForm.duration_hours,
@@ -741,26 +747,9 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                 {/* Chips */}
                                 <div className="pt-2 border-t border-border flex items-center justify-between gap-1 text-[11px]">
                                     <div className="flex items-center gap-1 flex-wrap">
-                                        {variants.some(v => v.type === 'RENT') && (
-                                            <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
-                                                Sewa
-                                            </span>
-                                        )}
-                                        {variants.some(v => v.type === 'BUY') && (
-                                            <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
-                                                Beli
-                                            </span>
-                                        )}
-                                        {variants.length === 0 && (
-                                            <>
-                                                <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
-                                                    Sewa
-                                                </span>
-                                                <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
-                                                    Beli
-                                                </span>
-                                            </>
-                                        )}
+                                        <span className="px-1.5 py-0.5 font-medium rounded border border-border bg-surface-2 text-text-2">
+                                            Beli
+                                        </span>
                                         {data.has_warranty && (
                                             <span className="px-1.5 py-0.5 font-medium rounded border border-accent/40 bg-accent/5 text-accent-text">
                                                 Garansi
@@ -789,7 +778,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                 <span>Daftar Varian Paket ({variants.length})</span>
                             </h2>
                             <p className="text-xs text-text-2">
-                                Atur paket sewa harian (RENT) atau beli durasi panjang (BUY) untuk produk ini.
+                                Atur pilihan paket durasi dan jenis akses produk digital ini.
                             </p>
                         </div>
 
@@ -836,21 +825,26 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                 <tbody className="divide-y divide-border">
                                     {variants.map((v) => (
                                         <tr key={v.id} className="hover:bg-surface-hover/60 transition-colors">
-                                            <td className="px-3 py-2.5 font-semibold text-text">
-                                                {v.name}
+                                            <td className="px-3 py-2.5">
+                                                <div className="font-semibold text-text">{v.name}</div>
+                                                {v.description && (
+                                                    <div className="text-[11px] text-text-3 line-clamp-1 mt-0.5 max-w-xs">
+                                                        {v.description}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-3 py-2.5">
-                                                <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${
+                                                <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                                     v.type === 'RENT' 
                                                         ? 'bg-info/15 text-info border border-info/30' 
                                                         : 'bg-accent/15 text-accent-text border border-accent/30'
                                                 }`}>
-                                                    {v.type}
+                                                    {v.type === 'RENT' ? 'Berdurasi' : 'Permanen'}
                                                 </span>
                                             </td>
                                             <td className="px-3 py-2.5 text-text-2">
                                                 {v.type === 'RENT' ? (
-                                                    <span>{v.rent_duration} ({v.duration_hours} Jam)</span>
+                                                    <span>{v.duration_hours} Jam</span>
                                                 ) : v.duration_hours ? (
                                                     <span>{v.duration_hours} Jam ({v.duration_hours / 720} Bulan)</span>
                                                 ) : (
@@ -965,7 +959,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                                 : 'bg-surface-2 text-text-2 border-border hover:bg-surface-hover'
                                         }`}
                                     >
-                                        RENT (Sewa Harian)
+                                        Beli Berdurasi
                                     </button>
                                     <button
                                         type="button"
@@ -976,7 +970,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                                 : 'bg-surface-2 text-text-2 border-border hover:bg-surface-hover'
                                         }`}
                                     >
-                                        BUY (Beli / Langganan)
+                                        Beli Permanen / Full
                                     </button>
                                 </div>
                             </div>
@@ -990,9 +984,26 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                     type="text"
                                     value={variantForm.name}
                                     onChange={(e) => setVariantForm({ ...variantForm, name: e.target.value })}
-                                    placeholder={variantForm.type === 'RENT' ? 'Contoh: Sewa 1 Hari (24 Jam)' : 'Contoh: Private 1 Bulan'}
+                                    placeholder={variantForm.type === 'RENT' ? 'Contoh: 1 Hari (24 Jam) Private' : 'Contoh: Private 1 Bulan'}
                                     required
                                     className="w-full h-9 px-3 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
+                                />
+                            </div>
+
+                            {/* Variant Description */}
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="font-semibold text-text block">
+                                        Deskripsi Khusus Varian Ini (Opsional)
+                                    </label>
+                                    <span className="text-[10px] text-accent-text font-medium">Tampil di halaman produk</span>
+                                </div>
+                                <textarea
+                                    value={variantForm.description}
+                                    onChange={(e) => setVariantForm({ ...variantForm, description: e.target.value })}
+                                    rows={3}
+                                    placeholder="Contoh: 1 Akun 1 Profil Privat, garansi 30 hari penuh, bisa unduh film offline, dilarang ganti password & email."
+                                    className="w-full p-2.5 bg-surface-2 border border-border rounded text-text resize-y focus:outline-none focus:border-accent text-xs leading-relaxed"
                                 />
                             </div>
 
@@ -1000,7 +1011,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                             {variantForm.type === 'RENT' ? (
                                 <div className="space-y-1.5">
                                     <label className="font-semibold text-text block">
-                                        Pilihan Durasi Sewa <span className="text-danger">*</span>
+                                        Pilihan Durasi Paket <span className="text-danger">*</span>
                                     </label>
                                     <select
                                         value={variantForm.rent_duration}
@@ -1013,7 +1024,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                         <option value="THREE_DAYS">THREE_DAYS (72 Jam)</option>
                                     </select>
                                     <span className="text-[11px] text-text-3 block">
-                                        Durasi otomatis diatur ke {variantForm.duration_hours} jam sesuai standar kuota sewa.
+                                        Durasi otomatis diatur ke {variantForm.duration_hours} jam sesuai masa aktif paket.
                                     </span>
                                 </div>
                             ) : (

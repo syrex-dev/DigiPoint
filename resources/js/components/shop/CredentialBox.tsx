@@ -30,7 +30,7 @@ export function CredentialBox({
     const remainingTimeText = useMemo(() => {
         if (!accessExpiresAt) return null;
         const diffMs = new Date(accessExpiresAt).getTime() - Date.now();
-        if (diffMs <= 0) return 'Masa sewa berakhir';
+        if (diffMs <= 0) return 'Masa aktif berakhir';
 
         const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
         const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
@@ -57,10 +57,10 @@ export function CredentialBox({
             <div className="bg-surface border border-danger/40 rounded-lg p-5 space-y-3">
                 <div className="flex items-center gap-2 text-danger font-semibold text-sm">
                     <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>Masa Sewa Berakhir</span>
+                    <span>Masa Aktif Berakhir</span>
                 </div>
                 <p className="text-xs text-text-2 leading-relaxed">
-                    Masa sewa atau akses produk digital ini telah selesai pada{' '}
+                    Masa aktif produk digital ini telah selesai pada{' '}
                     <span className="font-mono text-text">
                         {accessExpiresAt ? formatDateTimeWIB(accessExpiresAt) : '-'}
                     </span>
@@ -78,7 +78,7 @@ export function CredentialBox({
                     <h3 className="text-sm font-bold text-text">Kredensial Akun</h3>
                 </div>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-accent/10 border border-accent/20 text-accent-text font-semibold">
-                    {orderType === 'RENT' ? 'Akun Sewa' : 'Akun Milik'}
+                    {orderType === 'RENT' ? 'Akses Berdurasi' : 'Akses Penuh'}
                 </span>
             </div>
 
@@ -222,7 +222,7 @@ export function CredentialBox({
                     <div className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-text-muted" />
-                            <span>Mulai Sewa:</span>
+                            <span>Mulai Aktif:</span>
                         </span>
                         <span className="font-mono text-text">
                             {accessStartsAt ? formatDateTimeWIB(accessStartsAt) : '-'}

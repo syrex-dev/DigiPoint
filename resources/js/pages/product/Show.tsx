@@ -45,7 +45,7 @@ export default function ProductShow({
     const hasActiveOrder = Boolean(pendingOrder);
 
     // 1. Tab state: RENT or BUY
-    const [selectedTab, setSelectedTab] = useState<'RENT' | 'BUY'>('RENT');
+    const [selectedTab, setSelectedTab] = useState<'RENT' | 'BUY'>(() => variants.some(v => v.type === 'RENT') ? 'RENT' : 'BUY');
 
     // 2. Selected Variant
     const [selectedVariant, setSelectedVariant] = useState<ProductVariantData | null>(null);
@@ -147,18 +147,19 @@ export default function ProductShow({
         .join('');
 
     // Tabs configuration
+    const hasBothTypes = rentVariants.length > 0 && variants.some(v => v.type === 'BUY');
     const tabItems: TabItem[] = [
         {
             id: 'RENT',
-            label: 'Sewa Harian',
-            badge: product.available_rent_stock > 0 ? `${product.available_rent_stock} unit` : 'Habis',
-            badgeVariant: product.available_rent_stock > 0 ? 'accent' : 'danger',
+            label: 'Paket Berdurasi',
+            badge: product.available_rent_stock > 0 ? `${product.available_rent_stock} unit` : 'Tersedia',
+            badgeVariant: 'accent',
         },
         {
             id: 'BUY',
-            label: 'Beli Akun',
-            badge: product.available_buy_stock > 0 ? `${product.available_buy_stock} unit` : 'Habis',
-            badgeVariant: product.available_buy_stock > 0 ? 'accent' : 'danger',
+            label: 'Paket Full / Permanen',
+            badge: product.available_buy_stock > 0 ? `${product.available_buy_stock} unit` : 'Tersedia',
+            badgeVariant: 'accent',
         },
     ];
 
@@ -235,7 +236,7 @@ export default function ProductShow({
 
     return (
         <PublicLayout storeName={storeName} isProductPage={true}>
-            <Head title={`${product.name} - Sewa & Beli`} />
+            <Head title={`${product.name} - ${storeName}`} />
 
             <div className="w-full pb-28 lg:pb-16">
                 {/* Back to Catalog Link */}
@@ -363,9 +364,22 @@ export default function ProductShow({
                                     </div>
                                 </div>
 
+                                {/* Selected Variant Description Highlight */}
+                                {activeVariant?.description && (
+                                    <div className="mt-4 p-3.5 rounded-xl border border-accent/40 bg-accent/5 space-y-1.5 animate-fadeIn">
+                                        <div className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
+                                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                            <span>Detail Paket: {activeVariant.name}</span>
+                                        </div>
+                                        <p className="text-xs text-text leading-relaxed whitespace-pre-line font-medium">
+                                            {activeVariant.description}
+                                        </p>
+                                    </div>
+                                )}
+
                                 {/* Description */}
                                 {product.description && (
-                                    <p className="text-xs sm:text-sm text-text-2 leading-relaxed mt-4 pt-4 border-t border-border/70">
+                                    <p className="text-xs sm:text-sm text-text-2 leading-relaxed mt-4 pt-4 border-t border-border/70 whitespace-pre-line">
                                         {product.description}
                                     </p>
                                 )}
@@ -394,14 +408,16 @@ export default function ProductShow({
                                 </div>
                             </div>
 
-                            {/* Tabs: Sewa Harian vs Beli Akun */}
-                            <div className="mb-4">
-                                <Tabs
-                                    items={tabItems}
-                                    activeTab={selectedTab}
-                                    onChange={handleTabChange}
-                                />
-                            </div>
+                            {/* Tabs: Only show if both Berdurasi and Permanen variants exist */}
+                            {hasBothTypes && (
+                                <div className="mb-4">
+                                    <Tabs
+                                        items={tabItems}
+                                        activeTab={selectedTab}
+                                        onChange={handleTabChange}
+                                    />
+                                </div>
+                            )}
 
                             {/* Package Options Grid */}
                             <div
@@ -424,13 +440,13 @@ export default function ProductShow({
                                                 const isStock = variant.delivery_type === 'STOCK' || !variant.delivery_type;
                                                 if (isStock && product.available_rent_stock === 0) {
                                                     isDisabled = true;
-                                                    disabledReason = 'Stok akun sewa habis';
+                                                    disabledReason = 'Stok paket habis';
                                                 }
                                             } else {
                                                 const isStock = variant.delivery_type === 'STOCK' || !variant.delivery_type;
                                                 if (isStock && product.available_buy_stock === 0) {
                                                     isDisabled = true;
-                                                    disabledReason = 'Stok akun habis';
+                                                    disabledReason = 'Stok paket habis';
                                                 }
                                             }
 
@@ -456,6 +472,19 @@ export default function ProductShow({
                                     )}
                                 </div>
                             </div>
+
+                            {/* Selected Variant Description Box */}
+                            {activeVariant?.description && (
+                                <div className="mt-4 p-4 rounded-xl border border-accent/30 bg-accent/5 space-y-1.5 transition-all">
+                                    <div className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
+                                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Spesifikasi Paket: {activeVariant.name}</span>
+                                    </div>
+                                    <p className="text-xs sm:text-sm text-text leading-relaxed whitespace-pre-line font-medium">
+                                        {activeVariant.description}
+                                    </p>
+                                </div>
+                            )}
                         </section>
 
                         {/* Desktop Order Action Box (Hidden on Mobile) */}
@@ -485,8 +514,6 @@ export default function ProductShow({
                             >
                                 {isOutOfStock
                                     ? 'Stok Tidak Tersedia'
-                                    : selectedTab === 'RENT'
-                                    ? 'Sewa Sekarang'
                                     : 'Beli Sekarang'}
                             </Button>
 
@@ -536,8 +563,6 @@ export default function ProductShow({
                         >
                             {isOutOfStock
                                 ? 'Habis'
-                                : selectedTab === 'RENT'
-                                ? 'Sewa Sekarang'
                                 : 'Beli Sekarang'}
                         </Button>
                     </div>
@@ -608,7 +633,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
                     { title: 'Penggunaan Pribadi', text: 'Akun hanya diizinkan untuk 1 perangkat sesuai dengan profil yang diberikan.' },
                     { title: 'Dilarang Ubah Data', text: 'Dilarang mengubah email, password, PIN, atau data profil akun.' },
                     { title: 'Proses Instan', text: 'Akun langsung diberikan otomatis setelah pembayaran terverifikasi.' },
-                    { title: 'Garansi Penuh', text: 'Garansi aktif selama durasi sewa paket yang Anda pilih.' },
+                    { title: 'Garansi Penuh', text: 'Garansi aktif selama durasi paket yang Anda pilih.' },
                     { title: 'Ketentuan Garansi', text: 'Pelanggaran terhadap aturan login akan menghanguskan garansi.', isWarning: true },
                 ],
             };
@@ -659,7 +684,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
                     </div>
                     <div>
                         <h2 className="text-sm font-bold tracking-tight text-text">
-                            Syarat Sewa & Garansi
+                            Syarat Ketentuan & Garansi
                         </h2>
                         <p className="text-[11px] text-text-3">
                             Perlindungan penuh & ketentuan pemakaian

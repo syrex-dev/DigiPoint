@@ -458,18 +458,18 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                 {/* TAB 1: IDENTITAS & BRAND */}
                 {activeTab === 'brand' && (
                     <div className="space-y-6">
-                        {/* 1. Identitas Toko Card */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
+                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-6 shadow-sm">
                             <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
+                                <h2 className="text-sm font-bold text-text uppercase tracking-wider flex items-center gap-2">
                                     <Store className="w-4 h-4 text-accent-text" />
-                                    <span>Identitas & Branding Toko</span>
+                                    <span>Identitas Brand & Nama Toko</span>
                                 </h2>
                                 <p className="text-xs text-text-3 mt-0.5">
-                                    Nama dan slogan toko yang tampil di navbar, tab browser, dan invoice pelanggan.
+                                    Konfigurasi nama toko, slogan, tampilan header, logo adaptif tema terang/gelap, dan favicon website.
                                 </p>
                             </div>
 
+                            {/* Row 1: Nama Toko & Tagline */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-text block">
@@ -486,183 +486,92 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
 
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-text block">
-                                        Tagline / Slogan Toko
+                                        Tagline / Slogan
                                     </label>
                                     <input
                                         type="text"
                                         value={generalData.store_tagline}
                                         onChange={(e) => setGeneralData({ ...generalData, store_tagline: e.target.value })}
                                         className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent"
-                                        placeholder="Produk Digital Premium & Subscription Apps Instan Bergaransi"
+                                        placeholder="Pusat Akun Premium & Subscription Apps Instan Bergaransi"
                                     />
                                 </div>
                             </div>
-                        </div>
 
-                        {/* 2. Warna Aksen Toko */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-                            <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
-                                    <Palette className="w-4 h-4 text-accent-text" />
-                                    <span>Warna Aksen Etalase</span>
-                                </h2>
-                                <p className="text-xs text-text-3 mt-0.5">
-                                    Pilih palet warna aksen tombol, badge, dan highlight etalase publik.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                {ACCENT_PRESETS.map((preset) => {
-                                    const isSelected = generalData.accent_preset === preset.id;
-                                    return (
-                                        <button
-                                            key={preset.id}
-                                            type="button"
-                                            onClick={() => setGeneralData({ ...generalData, accent_preset: preset.id })}
-                                            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                                                isSelected
-                                                    ? 'border-accent bg-accent/10 shadow-xs'
-                                                    : 'border-border bg-surface-2 hover:bg-surface-hover'
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between mb-2">
-                                                <div
-                                                    className="w-5 h-5 rounded-full shadow-xs"
-                                                    style={{ backgroundColor: preset.color }}
-                                                />
-                                                {isSelected && <Check className="w-4 h-4 text-accent-text" />}
-                                            </div>
-                                            <div className="text-xs font-bold text-text">{preset.label}</div>
-                                            <div className="text-[11px] text-text-3 mt-0.5">{preset.desc}</div>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* 3. Format Tampilan Brand di Navbar */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-4 shadow-sm">
-                            <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
-                                    <Store className="w-4 h-4 text-accent-text" />
-                                    <span>Format Tampilan Brand di Navbar</span>
-                                </h2>
-                                <p className="text-xs text-text-3 mt-0.5">
-                                    Pilih bagaimana identitas toko ditampilkan di header navigasi publik.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                {[
-                                    {
-                                        id: 'logo_only',
-                                        title: 'Hanya Logo',
-                                        desc: 'Sangat cocok jika logo toko Anda sudah memuat teks nama / berbentuk banner horizontal.',
-                                    },
-                                    {
-                                        id: 'logo_and_text',
-                                        title: 'Logo & Teks Nama',
-                                        desc: 'Ikon logo ditampilkan berdampingan dengan teks nama toko.',
-                                    },
-                                    {
-                                        id: 'text_only',
-                                        title: 'Hanya Teks',
-                                        desc: 'Tampilkan teks nama toko tanpa elemen logo visual.',
-                                    },
-                                ].map((fmt) => {
-                                    const isSelected = generalData.navbar_brand_format === fmt.id;
-                                    return (
-                                        <button
-                                            key={fmt.id}
-                                            type="button"
-                                            onClick={() => setGeneralData({ ...generalData, navbar_brand_format: fmt.id as any })}
-                                            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                                                isSelected
-                                                    ? 'border-accent bg-accent/10 shadow-xs'
-                                                    : 'border-border bg-surface-2 hover:bg-surface-hover'
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between mb-1.5">
-                                                <span className="text-xs font-bold text-text">{fmt.title}</span>
-                                                {isSelected && <Check className="w-4 h-4 text-accent-text" />}
-                                            </div>
-                                            <p className="text-[11px] text-text-3 leading-relaxed">{fmt.desc}</p>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* 4. Logo Toko (Mode Terang & Default) */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-                            <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
-                                    <Upload className="w-4 h-4 text-accent-text" />
-                                    <span>Logo Toko (Default / Mode Terang)</span>
-                                </h2>
-                                <p className="text-xs text-text-3 mt-0.5">
-                                    Logo utama yang digunakan di etalase dan header (JPG, PNG, atau WebP, maks 5MB).
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <div className="w-20 h-16 rounded-xl border border-border bg-surface-2 overflow-hidden flex items-center justify-center shrink-0">
-                                    {logoPreview ? (
-                                        <img src={logoPreview} alt="Logo Toko" className="max-w-full max-h-full object-contain p-1" />
-                                    ) : (
-                                        <Store className="w-6 h-6 text-text-3" />
-                                    )}
-                                </div>
-
-                                <div className="space-y-2 flex-1">
-                                    <input
-                                        type="file"
-                                        accept="image/png,image/jpeg,image/webp"
-                                        onChange={handleLogoFileChange}
-                                        className="block w-full text-xs text-text-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
-                                    />
-                                    {logoPreview && (
-                                        <button
-                                            type="button"
-                                            onClick={handleRemoveLogo}
-                                            className="text-xs text-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                            <span>Hapus Logo</span>
-                                        </button>
-                                    )}
+                            {/* Row 2: Format Tampilan Brand di Navbar */}
+                            <div className="space-y-2">
+                                <label className="text-xs font-semibold text-text block">
+                                    Format Tampilan Brand di Navbar
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    {[
+                                        {
+                                            id: 'logo_and_text',
+                                            title: 'Logo & Nama Teks',
+                                            desc: 'Menampilkan ikon logo disertai nama toko',
+                                        },
+                                        {
+                                            id: 'logo_only',
+                                            title: 'Logo Saja',
+                                            desc: 'Hanya menampilkan gambar logo tanpa teks',
+                                        },
+                                        {
+                                            id: 'text_only',
+                                            title: 'Teks Saja',
+                                            desc: 'Hanya menampilkan teks nama toko',
+                                        },
+                                    ].map((fmt) => {
+                                        const isSelected = generalData.navbar_brand_format === fmt.id;
+                                        return (
+                                            <button
+                                                key={fmt.id}
+                                                type="button"
+                                                onClick={() => setGeneralData({ ...generalData, navbar_brand_format: fmt.id as any })}
+                                                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                                    isSelected
+                                                        ? 'border-accent bg-accent/10 shadow-xs ring-1 ring-accent'
+                                                        : 'border-border bg-surface-2 hover:bg-surface-hover'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <span className="text-xs font-bold text-text">{fmt.title}</span>
+                                                    {isSelected && <Check className="w-3.5 h-3.5 text-accent-text" />}
+                                                </div>
+                                                <p className="text-[11px] text-text-3 leading-relaxed">{fmt.desc}</p>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
-                        </div>
 
-                        {/* 5. Logo Toko (Mode Gelap / Dark Mode) */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-                            <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
-                                    <Upload className="w-4 h-4 text-accent-text" />
-                                    <span>Logo Toko (Mode Gelap / Dark Mode)</span>
-                                </h2>
-                                <p className="text-xs text-text-3 mt-0.5">
-                                    Opsional. Jika logo utama Anda berwarna gelap, unggah versi terang/putih di sini agar kontras saat tema gelap aktif.
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <div className="w-20 h-16 rounded-xl border border-zinc-800 bg-zinc-900 overflow-hidden flex items-center justify-center shrink-0">
-                                    {logoDarkPreview ? (
-                                        <img src={logoDarkPreview} alt="Logo Toko Dark" className="max-w-full max-h-full object-contain p-1" />
-                                    ) : (
-                                        <Store className="w-6 h-6 text-zinc-500" />
-                                    )}
-                                </div>
-
-                                <div className="space-y-2 flex-1">
-                                    <input
-                                        type="file"
-                                        accept="image/png,image/jpeg,image/webp"
-                                        onChange={handleLogoDarkFileChange}
-                                        className="block w-full text-xs text-text-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
-                                    />
+                            {/* Row 3: Dual-Logo Management (Side by Side like SynemaX reference) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-3 border-t border-border">
+                                {/* Logo Terang (Tema Gelap) */}
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Logo Terang (Tema Gelap)
+                                    </label>
+                                    <p className="text-[11px] text-text-3">
+                                        Ditampilkan saat tema gelap aktif. Gunakan logo warna putih / terang.
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            onChange={handleLogoDarkFileChange}
+                                            className="text-xs text-text-2 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
+                                        />
+                                        <div
+                                            className="w-36 h-14 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-inner border"
+                                            style={{ backgroundColor: '#09090b', borderColor: '#27272a' }}
+                                        >
+                                            {logoDarkPreview ? (
+                                                <img src={logoDarkPreview} alt="Logo Tema Gelap" className="max-w-full max-h-full object-contain p-1.5" />
+                                            ) : (
+                                                <span className="text-[10px] font-mono" style={{ color: '#71717a' }}>No Logo</span>
+                                            )}
+                                        </div>
+                                    </div>
                                     {logoDarkPreview && (
                                         <button
                                             type="button"
@@ -670,41 +579,78 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                             className="text-xs text-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
-                                            <span>Hapus Logo Dark</span>
+                                            <span>Hapus Logo Tema Gelap</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Logo Gelap (Tema Terang) */}
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Logo Gelap (Tema Terang)
+                                    </label>
+                                    <p className="text-[11px] text-text-3">
+                                        Ditampilkan saat tema terang aktif. Gunakan logo warna gelap / kontras.
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            onChange={handleLogoFileChange}
+                                            className="text-xs text-text-2 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
+                                        />
+                                        <div
+                                            className="w-36 h-14 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-xs border"
+                                            style={{ backgroundColor: '#ffffff', borderColor: '#e4e4e7' }}
+                                        >
+                                            {logoPreview ? (
+                                                <img src={logoPreview} alt="Logo Tema Terang" className="max-w-full max-h-full object-contain p-1.5" />
+                                            ) : (
+                                                <span className="text-[10px] font-mono" style={{ color: '#a1a1aa' }}>No Logo</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    {logoPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveLogo}
+                                            className="text-xs text-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>Hapus Logo Tema Terang</span>
                                         </button>
                                     )}
                                 </div>
                             </div>
-                        </div>
 
-                        {/* 6. Favicon Toko */}
-                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-                            <div className="border-b border-border pb-3">
-                                <h2 className="text-sm font-bold text-text flex items-center gap-2">
-                                    <Upload className="w-4 h-4 text-accent-text" />
-                                    <span>Favicon Toko</span>
-                                </h2>
-                                <p className="text-xs text-text-3 mt-0.5">
-                                    Ikon kecil di tab browser (.ico, .png, atau .webp, disarankan rasio 1:1, maks 2MB).
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <div className="w-14 h-14 rounded-xl border border-border bg-surface-2 overflow-hidden flex items-center justify-center shrink-0">
-                                    {faviconPreview ? (
-                                        <img src={faviconPreview} alt="Favicon Toko" className="w-8 h-8 object-contain" />
-                                    ) : (
-                                        <Store className="w-5 h-5 text-text-3" />
-                                    )}
-                                </div>
-
-                                <div className="space-y-2 flex-1">
-                                    <input
-                                        type="file"
-                                        accept="image/x-icon,image/vnd.microsoft.icon,image/png,image/jpeg,image/webp"
-                                        onChange={handleFaviconFileChange}
-                                        className="block w-full text-xs text-text-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
-                                    />
+                            {/* Row 4: Favicon & Warna Aksen */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-3 border-t border-border">
+                                {/* Favicon Website */}
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Favicon Website (.ico / .png / .svg)
+                                    </label>
+                                    <p className="text-[11px] text-text-3">
+                                        Ikon tab browser (disarankan rasio 1:1 persegi, maks 2MB).
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            type="file"
+                                            accept="image/x-icon,image/vnd.microsoft.icon,image/png,image/jpeg,image/webp"
+                                            onChange={handleFaviconFileChange}
+                                            className="text-xs text-text-2 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-semibold file:bg-surface-2 file:text-text hover:file:bg-surface-hover cursor-pointer"
+                                        />
+                                        <div
+                                            className="w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-inner border"
+                                            style={{ backgroundColor: '#18181b', borderColor: '#27272a' }}
+                                        >
+                                            {faviconPreview ? (
+                                                <img src={faviconPreview} alt="Favicon" className="w-8 h-8 object-contain" />
+                                            ) : (
+                                                <Store className="w-5 h-5 text-text-3" />
+                                            )}
+                                        </div>
+                                    </div>
                                     {faviconPreview && (
                                         <button
                                             type="button"
@@ -716,6 +662,55 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         </button>
                                     )}
                                 </div>
+
+                                {/* Warna Aksen Etalase */}
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Warna Aksen Etalase
+                                    </label>
+                                    <p className="text-[11px] text-text-3">
+                                        Palet warna aksen tombol, badge, dan highlight etalase publik.
+                                    </p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {ACCENT_PRESETS.map((preset) => {
+                                            const isSelected = generalData.accent_preset === preset.id;
+                                            return (
+                                                <button
+                                                    key={preset.id}
+                                                    type="button"
+                                                    onClick={() => setGeneralData({ ...generalData, accent_preset: preset.id })}
+                                                    className={`p-2 rounded-lg border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                                                        isSelected
+                                                            ? 'border-accent bg-accent/10 shadow-xs'
+                                                            : 'border-border bg-surface-2 hover:bg-surface-hover'
+                                                    }`}
+                                                >
+                                                    <div
+                                                        className="w-4 h-4 rounded-full shadow-xs shrink-0"
+                                                        style={{ backgroundColor: preset.color }}
+                                                    />
+                                                    <span className="text-xs font-semibold text-text truncate">{preset.label}</span>
+                                                    {isSelected && <Check className="w-3.5 h-3.5 text-accent-text ml-auto shrink-0" />}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Simpan Identitas Button right at bottom of card */}
+                            <div className="pt-4 border-t border-border flex justify-end">
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    onClick={() => handleSaveGeneral()}
+                                    loading={isSavingGeneral}
+                                    disabled={isSavingGeneral}
+                                    className="h-10 px-5 text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
+                                >
+                                    <Save className="w-4 h-4" />
+                                    <span>Simpan Identitas</span>
+                                </Button>
                             </div>
                         </div>
                     </div>

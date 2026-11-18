@@ -16,7 +16,7 @@ export const StickyBottomBar: React.FC<StickyBottomBarProps> = ({
     totalPrice,
     isReadyToSubmit,
     isSubmitting,
-    buttonLabel = 'Sewa Sekarang',
+    buttonLabel = 'Beli Sekarang',
     pendingOrder,
     onSubmit,
 }) => {

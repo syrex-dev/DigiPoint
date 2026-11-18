@@ -22,6 +22,7 @@ class ProductVariantUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
             'type' => ['required', Rule::enum(OrderType::class)],
             'delivery_type' => [
                 'nullable',

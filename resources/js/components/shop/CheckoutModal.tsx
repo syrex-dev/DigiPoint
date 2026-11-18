@@ -339,15 +339,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     <div className="flex items-center justify-between gap-3 sm:gap-4 w-full">
                         {/* Price Display */}
-                        <div className="shrink-0 min-w-0">
-                            <span className="text-[10px] font-semibold text-text-3 uppercase tracking-wider block">
+                        <div className="shrink-0">
+                            <span className="text-[10px] font-semibold text-text-3 uppercase tracking-wider block whitespace-nowrap">
                                 Total Pembayaran
                             </span>
-                            <div className="flex items-baseline gap-1 mt-0.5 whitespace-nowrap">
-                                <span className="text-xs font-bold text-accent-text tracking-tight select-none">
+                            <div className="flex items-baseline gap-1 mt-0.5 whitespace-nowrap font-sans">
+                                <span className="text-sm font-extrabold text-accent-text tracking-tight select-none">
                                     Rp
                                 </span>
-                                <span className="font-sans font-extrabold text-2xl sm:text-[26px] text-text tracking-tight tabular-nums leading-none">
+                                <span className="font-extrabold text-2xl sm:text-[26px] text-text tracking-tight tabular-nums leading-none">
                                     {variant ? new Intl.NumberFormat('id-ID').format(variant.price) : '0'}
                                 </span>
                             </div>

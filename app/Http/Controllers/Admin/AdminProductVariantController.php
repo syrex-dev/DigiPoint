@@ -22,6 +22,7 @@ class AdminProductVariantController extends Controller
 
         $product->variants()->create([
             'name' => $request->validated('name'),
+            'description' => $request->validated('description'),
             'type' => $type,
             'rent_duration' => $rentDuration,
             'duration_hours' => $request->filled('duration_hours') ? (int) $request->validated('duration_hours') : null,
@@ -48,6 +49,7 @@ class AdminProductVariantController extends Controller
 
         $variant->update([
             'name' => $request->validated('name'),
+            'description' => $request->validated('description'),
             'type' => $type,
             'rent_duration' => $rentDuration,
             'duration_hours' => $request->filled('duration_hours') ? (int) $request->validated('duration_hours') : null,

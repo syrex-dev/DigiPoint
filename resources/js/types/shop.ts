@@ -84,6 +84,7 @@ export interface ProductVariantData {
     id: number;
     product_id: number;
     name: string;
+    description?: string | null;
     type: 'RENT' | 'BUY';
     rent_duration: string | null;
     duration_hours: number;
