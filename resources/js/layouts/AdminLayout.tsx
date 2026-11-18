@@ -414,14 +414,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                 {/* Desktop Sidebar Footer */}
                 <div className={`border-t border-border bg-surface-2/30 shrink-0 ${
-                    isSidebarCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3 flex items-center justify-between px-3'
+                    isSidebarCollapsed ? 'p-2 flex justify-center' : 'p-3'
                 }`}>
-                    <ThemeToggle direction="up" align="left" />
                     <button
                         type="button"
                         onClick={handleLogout}
-                        className={`flex items-center gap-1.5 text-xs text-text-2 hover:text-danger rounded transition-colors cursor-pointer ${
-                            isSidebarCollapsed ? 'p-2 hover:bg-surface-hover' : 'p-1.5'
+                        className={`flex items-center text-xs font-medium text-text-2 hover:text-danger hover:bg-danger/10 rounded-md transition-colors cursor-pointer ${
+                            isSidebarCollapsed ? 'w-10 h-10 justify-center rounded-lg' : 'w-full gap-2.5 h-9 px-3'
                         }`}
                         title="Keluar dari sesi admin"
                         aria-label="Keluar"
@@ -508,16 +507,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                             </div>
                             <span className="truncate max-w-[130px]">{auth?.user?.name || 'Admin'}</span>
                         </Link>
-
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="p-1.5 text-text-2 hover:text-danger hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
-                            title="Keluar dari sesi admin"
-                            aria-label="Keluar"
-                        >
-                            <LogOut className="w-4 h-4" />
-                        </button>
                     </div>
                 </header>
 
