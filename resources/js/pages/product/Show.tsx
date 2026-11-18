@@ -372,9 +372,6 @@ export default function ProductShow({
                                 )}
                             </div>
                         </div>
-
-                        {/* Variant Rules & Warranty Card (Dynamic per Variant) */}
-                        <VariantRulesCard variant={activeVariant} productRules={product.rules} />
                     </div>
 
                     {/* Right Column: Package Selection & Desktop Summary (7 Cols) */}
@@ -459,19 +456,6 @@ export default function ProductShow({
                                     )}
                                 </div>
                             </div>
-
-                            {/* Selected Variant Description Box */}
-                            {activeVariant?.description && (
-                                <div className="mt-4 p-4 rounded-xl border border-accent/30 bg-accent/5 space-y-1.5 transition-all">
-                                    <div className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
-                                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                        <span>Spesifikasi Paket: {activeVariant.name}</span>
-                                    </div>
-                                    <p className="text-xs sm:text-sm text-text leading-relaxed whitespace-pre-line font-medium">
-                                        {activeVariant.description}
-                                    </p>
-                                </div>
-                            )}
                         </section>
 
                         {/* Desktop Order Action Box (Hidden on Mobile) */}
@@ -516,6 +500,9 @@ export default function ProductShow({
                                 </span>
                             </div>
                         </div>
+
+                        {/* Variant Rules & Warranty Card (Dynamic per Variant) */}
+                        <VariantRulesCard variant={activeVariant} productRules={product.rules} />
                     </div>
                 </div>
 
