@@ -994,15 +994,15 @@ export default function ProductEdit({ product, variants }: EditProps) {
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                     <label className="font-semibold text-text block">
-                                        Deskripsi Khusus Varian Ini (Opsional)
+                                        Deskripsi & Syarat Ketentuan Varian Ini (Opsional)
                                     </label>
-                                    <span className="text-[10px] text-accent-text font-medium">Tampil di halaman produk</span>
+                                    <span className="text-[10px] text-accent-text font-medium">Tampil di Syarat & Garansi etalase</span>
                                 </div>
                                 <textarea
                                     value={variantForm.description}
                                     onChange={(e) => setVariantForm({ ...variantForm, description: e.target.value })}
-                                    rows={3}
-                                    placeholder="Contoh: 1 Akun 1 Profil Privat, garansi 30 hari penuh, bisa unduh film offline, dilarang ganti password & email."
+                                    rows={4}
+                                    placeholder="Tuliskan spesifikasi & aturan baris demi baris (otomatis terformat di kartu garansi).&#10;Contoh:&#10;DILARANG MENGUBAH EMAIL ATAU PASSWORD AKUN&#10;Penggunaan: 1 Akun 1 Profil Privat&#10;Garansi Penuh: Aktif 30 hari replace baru&#10;Kualitas: Streaming 4K Ultra HD"
                                     className="w-full p-2.5 bg-surface-2 border border-border rounded text-text resize-y focus:outline-none focus:border-accent text-xs leading-relaxed"
                                 />
                             </div>

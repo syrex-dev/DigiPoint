@@ -364,19 +364,6 @@ export default function ProductShow({
                                     </div>
                                 </div>
 
-                                {/* Selected Variant Description Highlight */}
-                                {activeVariant?.description && (
-                                    <div className="mt-4 p-3.5 rounded-xl border border-accent/40 bg-accent/5 space-y-1.5 animate-fadeIn">
-                                        <div className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
-                                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                            <span>Detail Paket: {activeVariant.name}</span>
-                                        </div>
-                                        <p className="text-xs text-text leading-relaxed whitespace-pre-line font-medium">
-                                            {activeVariant.description}
-                                        </p>
-                                    </div>
-                                )}
-
                                 {/* Description */}
                                 {product.description && (
                                     <p className="text-xs sm:text-sm text-text-2 leading-relaxed mt-4 pt-4 border-t border-border/70 whitespace-pre-line">
@@ -386,8 +373,8 @@ export default function ProductShow({
                             </div>
                         </div>
 
-                        {/* Rental Rules & Warranty Card */}
-                        <RentalRulesCard rules={product.rules} />
+                        {/* Variant Rules & Warranty Card (Dynamic per Variant) */}
+                        <VariantRulesCard variant={activeVariant} productRules={product.rules} />
                     </div>
 
                     {/* Right Column: Package Selection & Desktop Summary (7 Cols) */}
@@ -624,22 +611,31 @@ export default function ProductShow({
     );
 }
 
-function RentalRulesCard({ rules }: { rules?: string | null }) {
+function VariantRulesCard({
+    variant,
+    productRules,
+}: {
+    variant: ProductVariantData | null;
+    productRules?: string | null;
+}) {
     const parsed = useMemo(() => {
-        if (!rules || !rules.trim()) {
+        // Priority 1: Variant's own description/rules
+        // Priority 2: Product general rules
+        const sourceText = variant?.description?.trim() || productRules?.trim() || '';
+
+        if (!sourceText) {
             return {
-                warning: 'DILARANG LOGIN LEBIH DARI SATU PERANGKAT / PROFIL.',
+                warning: 'GUNAKAN AKSES DIGITAL SESUAI PANDUAN PENGIRIMAN',
                 rules: [
-                    { title: 'Penggunaan Pribadi', text: 'Akun hanya diizinkan untuk 1 perangkat sesuai dengan profil yang diberikan.' },
-                    { title: 'Dilarang Ubah Data', text: 'Dilarang mengubah email, password, PIN, atau data profil akun.' },
-                    { title: 'Proses Instan', text: 'Akun langsung diberikan otomatis setelah pembayaran terverifikasi.' },
-                    { title: 'Garansi Penuh', text: 'Garansi aktif selama durasi paket yang Anda pilih.' },
-                    { title: 'Ketentuan Garansi', text: 'Pelanggaran terhadap aturan login akan menghanguskan garansi.', isWarning: true },
+                    { title: 'Pengiriman Cepat', text: 'Kredensial atau tautan akses otomatis diproses setelah transaksi terverifikasi.' },
+                    { title: 'Akses Eksklusif', text: 'Gunakan akses atau akun sesuai paket yang Anda pilih tanpa membagikan kredensial ke pihak lain.' },
+                    { title: 'Garansi Penuh', text: 'Garansi aktif selama masa aktif durasi paket yang Anda pilih.' },
+                    { title: 'Ketentuan Layanan', text: 'Pelanggaran terhadap panduan pemakaian atau modifikasi data tanpa izin akan membatalkan garansi.', isWarning: true },
                 ],
             };
         }
 
-        const lines = rules
+        const lines = sourceText
             .split(/\r?\n/)
             .map((line) => line.trim())
             .filter(Boolean);
@@ -649,7 +645,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
 
         for (const line of lines) {
             const isAllUppercase = line.length > 8 && line === line.toUpperCase() && /[A-Z]/.test(line);
-            const isWarningKeyword = /^(dilarang|peringatan|perhatian|warning|penting|catatan\s*penting)/i.test(line);
+            const isWarningKeyword = /^(dilarang|peringatan|perhatian|warning|penting|catatan\s*penting|aturan\s*utama)/i.test(line);
 
             if ((isAllUppercase || isWarningKeyword) && !warning && !line.startsWith('-') && !line.startsWith('*') && !line.startsWith('•')) {
                 warning = line.replace(/^[!*#\-\s]+/, '');
@@ -659,7 +655,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
             const cleaned = line.replace(/^[-*•\d+.)\s]+/, '').trim();
             if (!cleaned) continue;
 
-            const isWarningItem = /pelanggaran|hangus|dilarang|sanksi/i.test(cleaned);
+            const isWarningItem = /pelanggaran|hangus|dilarang|sanksi|batal|larangan/i.test(cleaned);
             const colonIndex = cleaned.indexOf(':');
 
             if (colonIndex > 1 && colonIndex < 35) {
@@ -671,11 +667,16 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
             }
         }
 
+        if (items.length === 0 && warning) {
+            items.push({ text: warning, isWarning: true });
+            warning = '';
+        }
+
         return { warning, rules: items };
-    }, [rules]);
+    }, [variant?.description, productRules]);
 
     return (
-        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5">
+        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 transition-all">
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
                 <div className="flex items-center gap-2.5 text-text">
@@ -687,7 +688,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
                             Syarat Ketentuan & Garansi
                         </h2>
                         <p className="text-[11px] text-text-3">
-                            Perlindungan penuh & ketentuan pemakaian
+                            {variant ? `Ketentuan & spesifikasi untuk ${variant.name}` : 'Perlindungan penuh & ketentuan pemakaian'}
                         </p>
                     </div>
                 </div>
@@ -751,7 +752,7 @@ function RentalRulesCard({ rules }: { rules?: string | null }) {
             {/* Guarantee Footer */}
             <div className="pt-1 text-[11px] text-text-3 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent-text shrink-0" />
-                <span>Ada kendala login atau akun bermasalah? Admin siap replace unit baru atau refund garansi penuh.</span>
+                <span>Ada kendala pada pesanan Anda? Admin siap bantu panduan, pergantian unit, atau garansi penuh.</span>
             </div>
         </div>
     );
