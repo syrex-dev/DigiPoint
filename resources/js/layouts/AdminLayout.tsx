@@ -333,31 +333,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 {renderNav(false)}
 
                 {/* Desktop Sidebar Footer */}
-                <div className="p-3 border-t border-border bg-surface-2/30 space-y-1 shrink-0">
-                    <Link
-                        href="/settings/profile"
-                        className={`flex items-center gap-2 h-9 px-3 text-xs font-medium rounded-md transition-colors ${
-                            url.startsWith('/settings')
-                                ? 'bg-surface-2 text-text font-semibold border border-border-strong'
-                                : 'text-text-2 hover:text-text hover:bg-surface-hover'
-                        }`}
-                        title="Pengaturan akun & keamanan"
+                <div className="p-3 border-t border-border bg-surface-2/30 flex items-center justify-between px-3 shrink-0">
+                    <ThemeToggle direction="up" align="left" />
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex items-center gap-1.5 text-xs text-text-2 hover:text-danger p-1.5 rounded transition-colors cursor-pointer"
+                        title="Keluar dari sesi admin"
                     >
-                        <User className="w-4 h-4 text-text-2 shrink-0" />
-                        <span className="truncate">{auth?.user?.name || 'Akun Admin'}</span>
-                    </Link>
-                    <div className="pt-2 border-t border-border/50 flex items-center justify-between px-2">
-                        <ThemeToggle direction="up" align="left" />
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="flex items-center gap-1.5 text-xs text-text-2 hover:text-danger p-1.5 rounded transition-colors cursor-pointer"
-                            title="Keluar dari sesi admin"
-                        >
-                            <LogOut className="w-4 h-4 shrink-0" />
-                            <span>Keluar</span>
-                        </button>
-                    </div>
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>Keluar</span>
+                    </button>
                 </div>
             </aside>
 
