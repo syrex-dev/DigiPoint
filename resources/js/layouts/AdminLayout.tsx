@@ -267,12 +267,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
             {/* Mobile Top Bar (56px) */}
             <header className="lg:hidden sticky top-0 z-30 w-full h-14 bg-surface border-b border-border flex items-center justify-between px-4">
-                <Link href="/admin" className="flex items-center gap-2 min-w-0" title="Dashboard Admin">
+                <Link href="/admin" className="flex items-center min-w-0" title="Dashboard Admin">
                     <BrandMark
-                        variant="auto"
+                        variant="full"
                         showTagline={false}
-                        logoClassName="h-7 w-auto max-w-[130px] object-contain shrink-0"
-                        textClassName="text-sm font-bold text-text truncate tracking-tight"
+                        logoClassName="h-7 w-auto max-w-[140px] object-contain shrink-0"
                     />
                 </Link>
 
@@ -312,14 +311,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                             <Link
                                 href="/admin"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden"
+                                className="flex items-center min-w-0 flex-1 overflow-hidden"
                                 title="Dashboard Admin"
                             >
                                 <BrandMark
-                                    variant="auto"
+                                    variant="full"
                                     showTagline={false}
-                                    logoClassName="h-7 w-auto max-w-[130px] object-contain shrink-0"
-                                    textClassName="text-sm font-bold text-text truncate tracking-tight"
+                                    logoClassName="h-7 w-auto max-w-[140px] object-contain shrink-0"
                                 />
                             </Link>
 
@@ -373,12 +371,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 }`}>
                     {!isSidebarCollapsed ? (
                         <>
-                            <Link href="/admin" className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden" title="Dashboard Admin">
+                            <Link href="/admin" className="flex items-center min-w-0 flex-1 overflow-hidden" title="Dashboard Admin">
                                 <BrandMark
-                                    variant="auto"
+                                    variant="full"
                                     showTagline={false}
-                                    logoClassName="h-7 w-auto max-w-[135px] object-contain shrink-0"
-                                    textClassName="text-sm font-bold text-text truncate tracking-tight"
+                                    logoClassName="h-7 sm:h-8 w-auto max-w-[150px] object-contain shrink-0"
                                 />
                             </Link>
                             <button

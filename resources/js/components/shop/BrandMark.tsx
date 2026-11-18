@@ -79,7 +79,7 @@ export function BrandMark({
             );
         };
 
-        if (brandFormat === 'logo_only' && variant !== 'icon-text') {
+        if (isLogoOnly && variant !== 'icon-text') {
             return (
                 <span className={`inline-flex items-center ${className}`}>
                     {renderLogoImg()}
