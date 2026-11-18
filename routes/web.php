@@ -8,9 +8,11 @@ use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 
 $checkoutThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:30,1';
+$confirmThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:10,1';
 $cancelThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:30,1';
 $verifyThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:30,1';
 $searchThrottle = app()->environment('testing') ? 'throttle:10,1' : 'throttle:30,1';
+$reviewThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:15,1';
 
 Route::get('/', [StorefrontController::class, 'index'])->name('home');
 Route::get('/p/{slug}', [ProductController::class, 'show'])->name('product.show');
@@ -20,7 +22,9 @@ Route::post('/checkout', [CheckoutController::class, 'store'])
     ->name('checkout.store');
 
 Route::get('/invoice/{invoiceCode}', [InvoiceController::class, 'show'])->name('invoice.show');
-Route::post('/invoice/{invoiceCode}/confirm', [InvoiceController::class, 'confirm'])->name('invoice.confirm');
+Route::post('/invoice/{invoiceCode}/confirm', [InvoiceController::class, 'confirm'])
+    ->middleware($confirmThrottle)
+    ->name('invoice.confirm');
 Route::post('/invoice/{invoiceCode}/cancel', [InvoiceController::class, 'cancel'])
     ->middleware($cancelThrottle)
     ->name('invoice.cancel');
@@ -28,7 +32,7 @@ Route::post('/invoice/{invoiceCode}/verify', [InvoiceController::class, 'verify'
     ->middleware($verifyThrottle)
     ->name('invoice.verify');
 Route::post('/invoice/{invoiceCode}/review', [\App\Http\Controllers\ReviewController::class, 'store'])
-    ->middleware('throttle:30,1')
+    ->middleware($reviewThrottle)
     ->name('invoice.review');
 
 Route::get('/cek-pesanan', [TrackingController::class, 'index'])->name('tracking.index');
