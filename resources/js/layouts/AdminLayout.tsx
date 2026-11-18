@@ -305,7 +305,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                                 <span className="truncate">{auth?.user?.name || 'Akun Admin'}</span>
                             </Link>
                             <div className="pt-2 border-t border-border/50 flex items-center justify-between px-3">
-                                <ThemeToggle />
+                                <ThemeToggle direction="up" align="left" />
                                 <button
                                     type="button"
                                     onClick={handleLogout}
@@ -366,7 +366,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         <span className="truncate">{auth?.user?.name || 'Akun Admin'}</span>
                     </Link>
                     <div className="pt-2 border-t border-border/50 flex items-center justify-between px-2">
-                        <ThemeToggle />
+                        <ThemeToggle direction="up" align="left" />
                         <button
                             type="button"
                             onClick={handleLogout}
@@ -380,17 +380,93 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </div>
             </aside>
 
-            {/* Main Content Area */}
-            <main id="admin-content" className="flex-1 min-w-0 p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-6 pb-24 lg:pb-6">
-                {/* Flash Banner for feedback alerts */}
-                <FlashBanner
-                    success={flash?.success}
-                    error={flash?.error || (errors && Object.keys(errors).length > 0 ? Object.values(errors)[0] : null)}
-                    status={flash?.status}
-                />
+            {/* Desktop Right Side Content with Top Header Bar */}
+            <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+                {/* Desktop Top Header Bar (56px) */}
+                <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-surface/90 backdrop-blur-md border-b border-border items-center justify-between px-6">
+                    {/* Left: Active Section / Breadcrumb */}
+                    <div className="flex items-center gap-2 text-xs">
+                        <span className="text-text-3 font-medium">Panel Admin</span>
+                        <span className="text-text-3">/</span>
+                        <span className="text-text font-bold tracking-tight">
+                            {url === '/admin'
+                                ? 'Dashboard'
+                                : url.startsWith('/admin/orders')
+                                ? 'Kelola Pesanan'
+                                : url.startsWith('/admin/products')
+                                ? 'Katalog Produk'
+                                : url.startsWith('/admin/accounts')
+                                ? 'Stok Akun & Lisensi'
+                                : url.startsWith('/admin/banners')
+                                ? 'Kelola Banner Promo'
+                                : url.startsWith('/admin/reviews')
+                                ? 'Ulasan Pembeli'
+                                : url.startsWith('/admin/settings')
+                                ? 'Pengaturan Toko & Layanan'
+                                : url.startsWith('/admin/payment-methods')
+                                ? 'Metode Pembayaran'
+                                : url.startsWith('/settings/profile')
+                                ? 'Profil Akun'
+                                : url.startsWith('/settings/security')
+                                ? 'Keamanan Akun'
+                                : url.startsWith('/settings/appearance')
+                                ? 'Tampilan Akun'
+                                : 'Panel Admin'}
+                        </span>
+                    </div>
 
-                {children}
-            </main>
+                    {/* Right: Quick Actions */}
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-2 hover:text-text hover:bg-surface-hover rounded-lg border border-border transition-colors"
+                            title="Buka etalase toko di tab baru"
+                        >
+                            <span>Lihat Toko</span>
+                            <ExternalLink className="w-3.5 h-3.5 text-text-2" />
+                        </Link>
+
+                        <ThemeToggle direction="down" align="right" />
+
+                        <div className="h-4 w-px bg-border mx-0.5" />
+
+                        <Link
+                            href="/settings/profile"
+                            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover text-xs font-semibold text-text transition-colors border border-transparent hover:border-border"
+                            title="Pengaturan akun & profil"
+                        >
+                            <div className="w-6 h-6 rounded-full bg-accent/10 border border-accent/30 text-accent-text flex items-center justify-center text-[11px] font-bold">
+                                {auth?.user?.name ? auth.user.name.charAt(0).toUpperCase() : 'A'}
+                            </div>
+                            <span className="truncate max-w-[130px]">{auth?.user?.name || 'Admin'}</span>
+                        </Link>
+
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="p-1.5 text-text-2 hover:text-danger hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
+                            title="Keluar dari sesi admin"
+                            aria-label="Keluar"
+                        >
+                            <LogOut className="w-4 h-4" />
+                        </button>
+                    </div>
+                </header>
+
+                {/* Main Content Area */}
+                <main id="admin-content" className="flex-1 min-w-0 p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-6 pb-24 lg:pb-6">
+                    {/* Flash Banner for feedback alerts */}
+                    <FlashBanner
+                        success={flash?.success}
+                        error={flash?.error || (errors && Object.keys(errors).length > 0 ? Object.values(errors)[0] : null)}
+                        status={flash?.status}
+                    />
+
+                    {children}
+                </main>
+            </div>
 
             {/* Mobile Bottom Bar Navigation (<1024px) */}
             <nav

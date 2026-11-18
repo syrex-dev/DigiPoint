@@ -2,7 +2,17 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Sun, Moon, Monitor, Check } from 'lucide-react';
 import { useAppearance, Appearance } from '@/hooks/use-appearance';
 
-export function ThemeToggle({ className = '' }: { className?: string }) {
+export interface ThemeToggleProps {
+    className?: string;
+    direction?: 'down' | 'up';
+    align?: 'left' | 'right';
+}
+
+export function ThemeToggle({ 
+    className = '',
+    direction = 'down',
+    align = 'right',
+}: ThemeToggleProps) {
     const { appearance, resolvedAppearance, updateAppearance } = useAppearance();
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -38,6 +48,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         { value: 'system', label: 'Sistem', icon: <Monitor className="w-3.5 h-3.5" /> },
     ];
 
+    const posClasses = direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5';
+    const alignClasses = align === 'left' ? 'left-0' : 'right-0';
+
     return (
         <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
             <button
@@ -59,7 +72,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
                 <div
                     role="menu"
                     aria-label="Pilihan tema"
-                    className="absolute right-0 mt-1.5 w-36 rounded-md border border-border bg-surface p-1 shadow-none z-50 focus:outline-none"
+                    className={`absolute ${posClasses} ${alignClasses} w-36 rounded-md border border-border bg-surface p-1 shadow-lg z-50 focus:outline-none`}
                 >
                     {options.map((opt) => {
                         const isSelected = appearance === opt.value;
