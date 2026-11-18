@@ -697,21 +697,6 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Simpan Identitas Button right at bottom of card */}
-                            <div className="pt-4 border-t border-border flex justify-end">
-                                <Button
-                                    type="button"
-                                    variant="primary"
-                                    onClick={() => handleSaveGeneral()}
-                                    loading={isSavingGeneral}
-                                    disabled={isSavingGeneral}
-                                    className="h-10 px-5 text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
-                                >
-                                    <Save className="w-4 h-4" />
-                                    <span>Simpan Identitas</span>
-                                </Button>
-                            </div>
                         </div>
                     </div>
                 )}
@@ -1102,23 +1087,6 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                         </div>
                     </div>
                 )}
-
-                {/* Bottom Action Footer */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-surface border border-border rounded-xl shadow-xs">
-                    <span className="text-xs text-text-3 text-center sm:text-left">
-                        Klik tombol di samping untuk menyimpan seluruh perubahan pengaturan toko.
-                    </span>
-                    <Button
-                        type="button"
-                        onClick={() => handleSaveGeneral()}
-                        disabled={isSavingGeneral}
-                        loading={isSavingGeneral}
-                        className="w-full sm:w-auto cursor-pointer"
-                    >
-                        <Save className="w-4 h-4 mr-1.5" />
-                        <span>Simpan Pengaturan</span>
-                    </Button>
-                </div>
             </div>
         </AdminLayout>
     );

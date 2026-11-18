@@ -288,15 +288,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         {/* Drawer Footer */}
                         <div className="p-3 border-t border-border bg-surface-2/40 space-y-1 shrink-0">
                             <Link
-                                href="/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center justify-between h-9 px-3 text-xs font-medium text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors"
-                            >
-                                <span>Lihat Toko</span>
-                                <ExternalLink className="w-3.5 h-3.5" />
-                            </Link>
-                            <Link
                                 href="/settings/profile"
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className="flex items-center gap-2 h-9 px-3 text-xs font-medium text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors"
@@ -343,16 +334,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                 {/* Desktop Sidebar Footer */}
                 <div className="p-3 border-t border-border bg-surface-2/30 space-y-1 shrink-0">
-                    <Link
-                        href="/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between h-9 px-3 text-xs font-medium text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors"
-                        title="Buka etalase toko di tab baru"
-                    >
-                        <span>Lihat Toko</span>
-                        <ExternalLink className="w-3.5 h-3.5 text-text-2" />
-                    </Link>
                     <Link
                         href="/settings/profile"
                         className={`flex items-center gap-2 h-9 px-3 text-xs font-medium rounded-md transition-colors ${
