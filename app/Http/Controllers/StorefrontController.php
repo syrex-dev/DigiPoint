@@ -216,6 +216,7 @@ class StorefrontController extends Controller
         return Inertia::render('storefront/Index', [
             'storeName' => $setting->store_name ?: config('app.name', 'StreamPoint'),
             'storeLogo' => $setting->store_logo_path,
+            'storeLogoDark' => $setting->store_logo_dark_path,
             'storeTagline' => $setting->store_tagline,
             'deliveryEta' => $setting->delivery_eta,
             'announcement' => $announcement,

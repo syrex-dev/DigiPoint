@@ -61,25 +61,25 @@ export function BrandMark({
     // 2. Custom uploaded logo takes precedence if uploaded by admin
     if ((storeLogo || storeLogoDark) && showLogo) {
         const renderLogoImg = () => {
-            const lightSrc = storeLogo || '/brand/logo-light.svg';
+            const lightSrc = storeLogo || storeLogoDark || '/brand/logo-light.svg';
             const darkSrc = storeLogoDark || storeLogo || '/brand/logo-dark.svg';
             return (
                 <>
                     <img
                         src={lightSrc}
                         alt={storeName}
-                        className={`dark:hidden ${effectiveLogoClass}`}
+                        className={`brand-logo-light dark:hidden ${effectiveLogoClass}`}
                     />
                     <img
                         src={darkSrc}
                         alt={storeName}
-                        className={`hidden dark:block ${effectiveLogoClass}`}
+                        className={`brand-logo-dark hidden dark:block ${effectiveLogoClass}`}
                     />
                 </>
             );
         };
 
-        if (brandFormat === 'logo_only') {
+        if (brandFormat === 'logo_only' && variant !== 'icon-text') {
             return (
                 <span className={`inline-flex items-center ${className}`}>
                     {renderLogoImg()}
@@ -111,14 +111,14 @@ export function BrandMark({
                 <img
                     src="/brand/logo-light.svg"
                     alt={storeName}
-                    className="dark:hidden h-7 sm:h-8 w-auto object-contain shrink-0"
+                    className="brand-logo-light dark:hidden h-7 sm:h-8 w-auto object-contain shrink-0"
                     width={116}
                     height={32}
                 />
                 <img
                     src="/brand/logo-dark.svg"
                     alt={storeName}
-                    className="hidden dark:block h-7 sm:h-8 w-auto object-contain shrink-0"
+                    className="brand-logo-dark hidden dark:block h-7 sm:h-8 w-auto object-contain shrink-0"
                     width={116}
                     height={32}
                 />
@@ -135,14 +135,14 @@ export function BrandMark({
                 <img
                     src="/brand/logo-icon-light.svg"
                     alt={storeName}
-                    className={`dark:hidden ${fallbackIconClass}`}
+                    className={`brand-logo-light dark:hidden ${fallbackIconClass}`}
                     width={28}
                     height={28}
                 />
                 <img
                     src="/brand/logo-icon-dark.svg"
                     alt={storeName}
-                    className={`hidden dark:block ${fallbackIconClass}`}
+                    className={`brand-logo-dark hidden dark:block ${fallbackIconClass}`}
                     width={28}
                     height={28}
                 />
@@ -158,14 +158,14 @@ export function BrandMark({
                     <img
                         src="/brand/logo-icon-light.svg"
                         alt={storeName}
-                        className={`dark:hidden ${fallbackIconClass}`}
+                        className={`brand-logo-light dark:hidden ${fallbackIconClass}`}
                         width={28}
                         height={28}
                     />
                     <img
                         src="/brand/logo-icon-dark.svg"
                         alt={storeName}
-                        className={`hidden dark:block ${fallbackIconClass}`}
+                        className={`brand-logo-dark hidden dark:block ${fallbackIconClass}`}
                         width={28}
                         height={28}
                     />
