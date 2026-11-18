@@ -15,10 +15,13 @@ import {
     User,
     Star,
     MessageSquare,
+    PanelLeftClose,
+    PanelLeftOpen,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/shop/ThemeToggle';
 import { BrandMark } from '@/components/shop/BrandMark';
 import { FlashBanner } from '@/components/admin/FlashBanner';
+import { SharedSettings } from '@/types/shop';
 
 interface AdminLayoutProps {
     title?: string;
@@ -27,14 +30,50 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
     const { url } = usePage();
-    const { auth, flash, errors, verifyingCount } = usePage<{
+    const { auth, flash, errors, verifyingCount, settings } = usePage<{
         auth: { user: { name: string; email: string } | null };
         flash?: { success?: string; error?: string; status?: string };
         errors: Record<string, string>;
         verifyingCount?: number;
+        settings?: SharedSettings;
     }>().props;
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') {
+            try {
+                return localStorage.getItem('admin_sidebar_collapsed') === 'true';
+            } catch {
+                return false;
+            }
+        }
+        return false;
+    });
+
+    const toggleSidebar = () => {
+        setIsSidebarCollapsed((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem('admin_sidebar_collapsed', String(next));
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    };
+
+    // Keyboard shortcut (Ctrl+B / Cmd+B) to toggle sidebar
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                e.preventDefault();
+                toggleSidebar();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
     const drawerRef = useRef<HTMLDivElement>(null);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -152,13 +191,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     };
 
     // Render Navigation Links
-    const renderNav = (closeOnClick = false) => (
-        <nav aria-label="Navigasi Admin" className="flex-1 space-y-5 px-3 py-4 overflow-y-auto">
-            {navGroups.map((group) => (
+    const renderNav = (closeOnClick = false, isCollapsed = false) => (
+        <nav aria-label="Navigasi Admin" className={`flex-1 space-y-4 py-4 overflow-y-auto ${isCollapsed ? 'px-2' : 'px-3'}`}>
+            {navGroups.map((group, groupIdx) => (
                 <div key={group.title} className="space-y-1">
-                    <div className="text-[11px] font-semibold tracking-wider text-text-2 uppercase px-3 py-1">
-                        {group.title}
-                    </div>
+                    {!isCollapsed ? (
+                        <div className="text-[11px] font-semibold tracking-wider text-text-2 uppercase px-3 py-1">
+                            {group.title}
+                        </div>
+                    ) : (
+                        groupIdx > 0 && <div className="h-px bg-border/60 my-2 mx-1" />
+                    )}
                     <div className="space-y-0.5">
                         {group.items.map((item) => {
                             const active = isActive(item.href, item.exact);
@@ -168,28 +211,40 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                                     key={item.href}
                                     href={item.href}
                                     aria-current={active ? 'page' : undefined}
+                                    title={isCollapsed ? item.label : undefined}
                                     onClick={() => {
                                         if (closeOnClick) setIsMobileMenuOpen(false);
                                     }}
-                                    className={`group flex items-center justify-between h-9 px-3 rounded-md text-sm font-medium transition-colors ${
+                                    className={`group flex items-center ${
+                                        isCollapsed ? 'justify-center w-10 h-10 mx-auto rounded-lg' : 'justify-between h-9 px-3 rounded-md'
+                                    } text-sm font-medium transition-colors relative ${
                                         active
-                                            ? 'bg-surface-2 text-text font-semibold border-l-2 border-accent shadow-xs'
+                                            ? isCollapsed
+                                                ? 'bg-accent/10 text-accent-text font-semibold border border-accent/30 shadow-xs'
+                                                : 'bg-surface-2 text-text font-semibold border-l-2 border-accent shadow-xs'
                                             : 'text-text-2 hover:text-text hover:bg-surface-hover'
                                     }`}
                                 >
-                                    <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className={`flex items-center gap-2.5 ${isCollapsed ? 'justify-center' : 'min-w-0'}`}>
                                         <Icon className={`w-4 h-4 shrink-0 transition-colors ${
                                             active ? 'text-accent-text' : 'text-text-2 group-hover:text-text'
                                         }`} />
-                                        <span className="truncate">{item.label}</span>
+                                        {!isCollapsed && <span className="truncate">{item.label}</span>}
                                     </div>
                                     {item.badge !== null && (
-                                        <span
-                                            className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-info/15 text-info border border-info/30"
-                                            title={`${item.badge} order menunggu verifikasi`}
-                                        >
-                                            {item.badge}
-                                        </span>
+                                        isCollapsed ? (
+                                            <span
+                                                className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-info ring-2 ring-surface"
+                                                title={`${item.badge} order menunggu verifikasi`}
+                                            />
+                                        ) : (
+                                            <span
+                                                className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-info/15 text-info border border-info/30"
+                                                title={`${item.badge} order menunggu verifikasi`}
+                                            >
+                                                {item.badge}
+                                            </span>
+                                        )
                                     )}
                                 </Link>
                             );
@@ -212,16 +267,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
             {/* Mobile Top Bar (56px) */}
             <header className="lg:hidden sticky top-0 z-30 w-full h-14 bg-surface border-b border-border flex items-center justify-between px-4">
-                <Link href="/admin" className="flex items-center gap-2 min-w-0">
+                <Link href="/admin" className="flex items-center gap-2 min-w-0" title="Dashboard Admin">
                     <BrandMark
-                        variant="icon-text"
+                        variant="auto"
                         showTagline={false}
                         logoClassName="h-7 w-auto max-w-[130px] object-contain shrink-0"
                         textClassName="text-sm font-bold text-text truncate tracking-tight"
                     />
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-2 text-text-2 border border-border shrink-0">
-                        Admin
-                    </span>
                 </Link>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -260,22 +312,21 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                             <Link
                                 href="/admin"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="flex items-center gap-2 min-w-0"
+                                className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden"
+                                title="Dashboard Admin"
                             >
                                 <BrandMark
+                                    variant="auto"
                                     showTagline={false}
                                     logoClassName="h-7 w-auto max-w-[130px] object-contain shrink-0"
                                     textClassName="text-sm font-bold text-text truncate tracking-tight"
                                 />
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-2 text-text-2 border border-border shrink-0">
-                                    Admin
-                                </span>
                             </Link>
 
                             <button
                                 type="button"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="p-1.5 text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors cursor-pointer"
+                                className="p-1.5 text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors cursor-pointer shrink-0"
                                 aria-label="Tutup navigasi"
                             >
                                 <X className="w-5 h-5" />
@@ -312,37 +363,71 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </div>
             )}
 
-            {/* Desktop Fixed Sidebar (240px = w-60) */}
-            <aside className="hidden lg:flex flex-col w-60 h-screen sticky top-0 bg-surface border-r border-border shrink-0">
+            {/* Desktop Fixed Sidebar (w-60 expanded or w-16 collapsed) */}
+            <aside className={`hidden lg:flex flex-col h-screen sticky top-0 bg-surface border-r border-border shrink-0 overflow-x-hidden transition-[width] duration-200 ease-in-out ${
+                isSidebarCollapsed ? 'w-16' : 'w-60'
+            }`}>
                 {/* Brand Header */}
-                <div className="h-14 px-4 border-b border-border flex items-center shrink-0">
-                    <Link href="/admin" className="flex items-center gap-2 min-w-0 w-full">
-                        <BrandMark
-                            variant="icon-text"
-                            showTagline={false}
-                            logoClassName="h-7 sm:h-8 w-auto max-w-[145px] object-contain shrink-0"
-                            textClassName="text-sm font-bold text-text truncate tracking-tight"
-                        />
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-2 text-text-2 border border-border shrink-0">
-                            Admin
-                        </span>
-                    </Link>
+                <div className={`h-14 border-b border-border flex items-center shrink-0 ${
+                    isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3.5 gap-2'
+                }`}>
+                    {!isSidebarCollapsed ? (
+                        <>
+                            <Link href="/admin" className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden" title="Dashboard Admin">
+                                <BrandMark
+                                    variant="auto"
+                                    showTagline={false}
+                                    logoClassName="h-7 w-auto max-w-[135px] object-contain shrink-0"
+                                    textClassName="text-sm font-bold text-text truncate tracking-tight"
+                                />
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={toggleSidebar}
+                                className="p-1.5 text-text-3 hover:text-text hover:bg-surface-hover rounded-md transition-colors shrink-0 cursor-pointer"
+                                title="Perkecil sidebar (Ctrl+B)"
+                                aria-label="Perkecil sidebar"
+                            >
+                                <PanelLeftClose className="w-4 h-4" />
+                            </button>
+                        </>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={toggleSidebar}
+                            className="w-10 h-10 rounded-lg bg-surface-2 hover:bg-surface-hover border border-border flex items-center justify-center transition-colors group cursor-pointer"
+                            title="Perluas sidebar (Ctrl+B)"
+                            aria-label="Perluas sidebar"
+                        >
+                            {settings?.store_favicon_path ? (
+                                <img src={settings.store_favicon_path} alt="Logo" className="w-5 h-5 object-contain group-hover:hidden" />
+                            ) : (
+                                <LayoutDashboard className="w-4 h-4 text-accent-text group-hover:hidden" />
+                            )}
+                            <PanelLeftOpen className="w-4 h-4 text-accent-text hidden group-hover:block" />
+                        </button>
+                    )}
                 </div>
 
                 {/* Nav Items */}
-                {renderNav(false)}
+                {renderNav(false, isSidebarCollapsed)}
 
                 {/* Desktop Sidebar Footer */}
-                <div className="p-3 border-t border-border bg-surface-2/30 flex items-center justify-between px-3 shrink-0">
+                <div className={`border-t border-border bg-surface-2/30 shrink-0 ${
+                    isSidebarCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3 flex items-center justify-between px-3'
+                }`}>
                     <ThemeToggle direction="up" align="left" />
                     <button
                         type="button"
                         onClick={handleLogout}
-                        className="flex items-center gap-1.5 text-xs text-text-2 hover:text-danger p-1.5 rounded transition-colors cursor-pointer"
+                        className={`flex items-center gap-1.5 text-xs text-text-2 hover:text-danger rounded transition-colors cursor-pointer ${
+                            isSidebarCollapsed ? 'p-2 hover:bg-surface-hover' : 'p-1.5'
+                        }`}
                         title="Keluar dari sesi admin"
+                        aria-label="Keluar"
                     >
                         <LogOut className="w-4 h-4 shrink-0" />
-                        <span>Keluar</span>
+                        {!isSidebarCollapsed && <span>Keluar</span>}
                     </button>
                 </div>
             </aside>
@@ -350,9 +435,23 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             {/* Desktop Right Side Content with Top Header Bar */}
             <div className="flex-1 min-w-0 flex flex-col min-h-screen">
                 {/* Desktop Top Header Bar (56px) */}
-                <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-surface/90 backdrop-blur-md border-b border-border items-center justify-between px-6">
-                    {/* Left: Active Section / Breadcrumb */}
+                <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-surface/90 backdrop-blur-md border-b border-border items-center justify-between px-4 sm:px-6">
+                    {/* Left: Sidebar Toggle & Active Section / Breadcrumb */}
                     <div className="flex items-center gap-2 text-xs">
+                        <button
+                            type="button"
+                            onClick={toggleSidebar}
+                            className="p-1.5 rounded-md text-text-2 hover:text-text hover:bg-surface-hover border border-border/70 transition-colors cursor-pointer mr-1"
+                            title={isSidebarCollapsed ? "Perluas sidebar (Ctrl+B)" : "Perkecil sidebar (Ctrl+B)"}
+                            aria-label={isSidebarCollapsed ? "Perluas sidebar" : "Perkecil sidebar"}
+                        >
+                            {isSidebarCollapsed ? (
+                                <PanelLeftOpen className="w-4 h-4 text-accent-text" />
+                            ) : (
+                                <PanelLeftClose className="w-4 h-4" />
+                            )}
+                        </button>
+
                         <span className="text-text-3 font-medium">Panel Admin</span>
                         <span className="text-text-3">/</span>
                         <span className="text-text font-bold tracking-tight">
