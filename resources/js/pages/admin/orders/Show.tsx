@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     ArrowLeft, 
     Check, 
@@ -719,24 +720,24 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                     Tetap memakai unit #{order.account?.id} (tidak ada unit alternatif yang tersedia).
                                 </p>
                             ) : (
-                                <select
-                                    value={selectedAccountId}
-                                    onChange={(e) => setSelectedAccountId(Number(e.target.value))}
-                                    className="w-full h-9 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                >
-                                    {order.account && (
-                                        <option value={order.account.id}>
-                                            Unit Saat Ini #{order.account.id}
-                                        </option>
-                                    )}
-                                    {availableAccounts
-                                        .filter((a) => a.id !== order.account?.id)
-                                        .map((acc) => (
-                                            <option key={acc.id} value={acc.id}>
-                                                Ganti ke Unit #{acc.id} {acc.note ? `(${acc.note})` : ''}
-                                            </option>
-                                        ))}
-                                </select>
+                                <InAppSelect
+                                    value={String(selectedAccountId)}
+                                    onChange={(val) => setSelectedAccountId(Number(val))}
+                                    options={[
+                                        ...(order.account
+                                            ? [{ value: String(order.account.id), label: `Unit Saat Ini #${order.account.id}` }]
+                                            : []),
+                                        ...availableAccounts
+                                            .filter((a) => a.id !== order.account?.id)
+                                            .map((acc) => ({
+                                                value: String(acc.id),
+                                                label: `Ganti ke Unit #${acc.id} ${acc.note ? `(${acc.note})` : ''}`,
+                                            })),
+                                    ]}
+                                    searchable={availableAccounts.length > 5}
+                                    searchPlaceholder="Cari unit akun..."
+                                    fullWidth
+                                />
                             )}
                         </div>
 
@@ -880,20 +881,22 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                             <label className="font-medium text-text block">
                                 Unit Pengganti:
                             </label>
-                            <select
-                                value={selectedReplaceAccountId}
-                                onChange={(e) => setSelectedReplaceAccountId(e.target.value ? Number(e.target.value) : '')}
-                                className="w-full h-9 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                            >
-                                <option value="">Otomatis (Pilih unit pertama yang tersedia)</option>
-                                {availableAccounts
-                                    .filter((a) => a.id !== order.account?.id)
-                                    .map((acc) => (
-                                        <option key={acc.id} value={acc.id}>
-                                            Unit #{acc.id} {acc.note ? `(${acc.note})` : ''}
-                                        </option>
-                                    ))}
-                            </select>
+                            <InAppSelect
+                                value={String(selectedReplaceAccountId)}
+                                onChange={(val) => setSelectedReplaceAccountId(val ? Number(val) : '')}
+                                options={[
+                                    { value: '', label: 'Otomatis (Pilih unit pertama yang tersedia)' },
+                                    ...availableAccounts
+                                        .filter((a) => a.id !== order.account?.id)
+                                        .map((acc) => ({
+                                            value: String(acc.id),
+                                            label: `Unit #${acc.id} ${acc.note ? `(${acc.note})` : ''}`,
+                                        })),
+                                ]}
+                                searchable={availableAccounts.length > 5}
+                                searchPlaceholder="Cari unit pengganti..."
+                                fullWidth
+                            />
                         </div>
 
                         <div className="space-y-1.5 text-xs">

@@ -4,6 +4,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { FormSection } from '@/components/admin/FormSection';
 import { Switch } from '@/components/ui/switch';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     Package, 
     ArrowLeft, 
@@ -1013,16 +1014,18 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                     <label className="font-semibold text-text block">
                                         Pilihan Durasi Paket <span className="text-danger">*</span>
                                     </label>
-                                    <select
+                                    <InAppSelect
                                         value={variantForm.rent_duration}
-                                        onChange={(e) => handleRentDurationChange(e.target.value)}
-                                        className="w-full h-9 px-2.5 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                    >
-                                        <option value="HALF_DAY">HALF_DAY (12 Jam)</option>
-                                        <option value="ONE_DAY">ONE_DAY (24 Jam)</option>
-                                        <option value="TWO_DAYS">TWO_DAYS (48 Jam)</option>
-                                        <option value="THREE_DAYS">THREE_DAYS (72 Jam)</option>
-                                    </select>
+                                        onChange={(val) => handleRentDurationChange(val)}
+                                        options={[
+                                            { value: 'HALF_DAY', label: 'HALF_DAY (12 Jam)' },
+                                            { value: 'ONE_DAY', label: 'ONE_DAY (24 Jam)' },
+                                            { value: 'TWO_DAYS', label: 'TWO_DAYS (48 Jam)' },
+                                            { value: 'THREE_DAYS', label: 'THREE_DAYS (72 Jam)' },
+                                        ]}
+                                        searchable={false}
+                                        fullWidth
+                                    />
                                     <span className="text-[11px] text-text-3 block">
                                         Durasi otomatis diatur ke {variantForm.duration_hours} jam sesuai masa aktif paket.
                                     </span>
@@ -1279,20 +1282,23 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                                         placeholder="Label (Contoh: ID Akun)"
                                                         className="flex-1 h-7 px-2 text-[11px] bg-surface-2 border border-border rounded text-text"
                                                     />
-                                                    <select
+                                                    <InAppSelect
                                                         value={f.type}
-                                                        onChange={(e) => {
+                                                        onChange={(val) => {
                                                             const updated = [...variantForm.buyer_fields];
-                                                            updated[idx].type = e.target.value as any;
+                                                            updated[idx].type = val as any;
                                                             setVariantForm({ ...variantForm, buyer_fields: updated });
                                                         }}
-                                                        className="h-7 px-1.5 text-[11px] bg-surface-2 border border-border rounded text-text"
-                                                    >
-                                                        <option value="text">Teks</option>
-                                                        <option value="email">Email</option>
-                                                        <option value="tel">Telepon</option>
-                                                        <option value="url">URL</option>
-                                                    </select>
+                                                        options={[
+                                                            { value: 'text', label: 'Teks' },
+                                                            { value: 'email', label: 'Email' },
+                                                            { value: 'tel', label: 'Telepon' },
+                                                            { value: 'url', label: 'URL' },
+                                                        ]}
+                                                        size="sm"
+                                                        searchable={false}
+                                                        className="h-7 text-[11px] min-w-[90px]"
+                                                    />
                                                     <label className="flex items-center gap-1 text-[10px] text-text-2 shrink-0">
                                                         <input
                                                             type="checkbox"

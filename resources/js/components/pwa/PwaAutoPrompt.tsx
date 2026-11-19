@@ -43,6 +43,8 @@ export function PwaAutoPrompt({
             ? 'Pasang aplikasi di layar utama perangkat Anda untuk mengelola pesanan, stok akun, dan layanan secara instan tanpa harus membuka peramban web.'
             : 'Pasang aplikasi di layar utama perangkat Anda untuk belanja lebih cepat, hemat kuota data, dan lacak pesanan secara langsung kapan saja.';
 
+    const SESSION_KEY = `pwa_prompt_shown_${role}`;
+
     useEffect(() => {
         // If already running inside installed standalone PWA, never show pop-up
         if (isInstalled) {
@@ -50,20 +52,41 @@ export function PwaAutoPrompt({
             return;
         }
 
-        // Always show the pop up on uninstalled devices after a brief graceful delay
+        // Only show once when user enters the initial page; do not re-trigger when navigating pages
+        if (typeof window !== 'undefined') {
+            try {
+                if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+                    return;
+                }
+            } catch {
+                // Ignore storage exceptions
+            }
+        }
+
+        // Show once during initial landing after a graceful delay
         const timer = setTimeout(() => {
             if (!isInstalled) {
+                try {
+                    sessionStorage.setItem(SESSION_KEY, 'true');
+                } catch {}
                 setIsOpen(true);
             }
-        }, 800);
+        }, 1200);
 
         return () => clearTimeout(timer);
-    }, [isInstalled]);
+    }, [isInstalled, role]);
+
+    const handleDismiss = () => {
+        try {
+            sessionStorage.setItem(SESSION_KEY, 'true');
+        } catch {}
+        setIsOpen(false);
+    };
 
     const handleInstallClick = async () => {
         if (isInstalled) {
             toast.info(`Aplikasi ${appName} sudah terpasang.`);
-            setIsOpen(false);
+            handleDismiss();
             return;
         }
 
@@ -73,7 +96,7 @@ export function PwaAutoPrompt({
                 const outcome = await install();
                 if (outcome === 'accepted') {
                     toast.success(`Aplikasi ${appName} berhasil dipasang.`);
-                    setIsOpen(false);
+                    handleDismiss();
                     return;
                 }
             } catch {
@@ -90,7 +113,13 @@ export function PwaAutoPrompt({
     }
 
     return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <Dialog
+            open={isOpen}
+            onOpenChange={(open) => {
+                if (!open) handleDismiss();
+                else setIsOpen(open);
+            }}
+        >
             <DialogContent className="max-w-md w-[calc(100vw-2rem)] sm:w-full bg-surface text-text border border-border p-5 sm:p-6 rounded-2xl shadow-2xl overflow-hidden focus:outline-none">
                 {/* Header with App Icon & Badges */}
                 <DialogHeader className="text-left space-y-3">
@@ -172,7 +201,7 @@ export function PwaAutoPrompt({
 
                             <button
                                 type="button"
-                                onClick={() => setIsOpen(false)}
+                                onClick={handleDismiss}
                                 className="inline-flex items-center justify-center px-4 py-2.5 bg-surface hover:bg-surface-hover border border-border text-text-2 hover:text-text text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
                                 Lanjutkan di Browser
@@ -223,7 +252,7 @@ export function PwaAutoPrompt({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setIsOpen(false)}
+                                onClick={handleDismiss}
                                 className="px-4 py-2 bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                             >
                                 Mengerti

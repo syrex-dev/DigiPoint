@@ -4,6 +4,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { FormSection } from '@/components/admin/FormSection';
 import { Switch } from '@/components/ui/switch';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     Image as ImageIcon, 
     ArrowLeft, 
@@ -260,15 +261,17 @@ export default function BannerEdit({ banner }: EditProps) {
                             <label className="text-xs font-semibold text-text block">
                                 Tone Warna Latar
                             </label>
-                            <select
+                            <InAppSelect
                                 value={data.tone}
-                                onChange={(e) => setData('tone', e.target.value as 'neutral' | 'accent' | 'warning')}
-                                className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                            >
-                                <option value="neutral">Netral (--surface-2)</option>
-                                <option value="accent">Aksen Toko (10% tint aksen)</option>
-                                <option value="warning">Peringatan / Penting (10% tint warning)</option>
-                            </select>
+                                onChange={(val) => setData('tone', val as 'neutral' | 'accent' | 'warning')}
+                                options={[
+                                    { value: 'neutral', label: 'Netral (--surface-2)' },
+                                    { value: 'accent', label: 'Aksen Toko (10% tint aksen)' },
+                                    { value: 'warning', label: 'Peringatan / Penting (10% tint warning)' },
+                                ]}
+                                searchable={false}
+                                fullWidth
+                            />
                             {errors.tone && <p className="text-[11px] text-danger">{errors.tone}</p>}
                         </div>
 

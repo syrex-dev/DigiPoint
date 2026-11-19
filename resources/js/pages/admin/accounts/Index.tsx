@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     KeyRound, 
     Plus, 
@@ -557,70 +558,78 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                     </div>
 
                     {/* Filter Produk */}
-                    <select
-                        value={selectedProductId}
-                        onChange={(e) => {
-                            const val = e.target.value ? Number(e.target.value) : '';
-                            setSelectedProductId(val);
+                    <InAppSelect
+                        value={String(selectedProductId)}
+                        onChange={(val) => {
+                            const numVal = val ? Number(val) : '';
+                            setSelectedProductId(numVal);
                             setSelectedVariantId('');
-                            handleFilterChange(val, '', selectedKind, selectedStatus);
+                            handleFilterChange(numVal, '', selectedKind, selectedStatus);
                         }}
-                        className="h-8 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                    >
-                        <option value="">Semua Produk</option>
-                        {products.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
+                        options={[
+                            { value: '', label: 'Semua Produk' },
+                            ...products.map((p) => ({ value: String(p.id), label: p.name })),
+                        ]}
+                        placeholder="Semua Produk"
+                        searchable={products.length > 5}
+                        searchPlaceholder="Cari produk..."
+                        size="sm"
+                    />
 
                     {/* Filter Varian (aktif jika produk dipilih) */}
                     {selectedProduct && selectedProduct.variants.length > 0 && (
-                        <select
-                            value={selectedVariantId}
-                            onChange={(e) => {
-                                const val = e.target.value ? Number(e.target.value) : '';
-                                setSelectedVariantId(val);
-                                handleFilterChange(selectedProductId, val, selectedKind, selectedStatus);
+                        <InAppSelect
+                            value={String(selectedVariantId)}
+                            onChange={(val) => {
+                                const numVal = val ? Number(val) : '';
+                                setSelectedVariantId(numVal);
+                                handleFilterChange(selectedProductId, numVal, selectedKind, selectedStatus);
                             }}
-                            className="h-8 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                        >
-                            <option value="">Semua Varian</option>
-                            {selectedProduct.variants.map((v) => (
-                                <option key={v.id} value={v.id}>{v.name} ({v.type})</option>
-                            ))}
-                        </select>
+                            options={[
+                                { value: '', label: 'Semua Varian' },
+                                ...selectedProduct.variants.map((v) => ({
+                                    value: String(v.id),
+                                    label: `${v.name} (${v.type})`,
+                                })),
+                            ]}
+                            placeholder="Semua Varian"
+                            searchable={selectedProduct.variants.length > 5}
+                            size="sm"
+                        />
                     )}
 
                     {/* Filter Kind */}
-                    <select
+                    <InAppSelect
                         value={selectedKind}
-                        onChange={(e) => {
-                            const val = e.target.value;
+                        onChange={(val) => {
                             setSelectedKind(val);
                             handleFilterChange(selectedProductId, selectedVariantId, val, selectedStatus);
                         }}
-                        className="h-8 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                    >
-                        <option value="">Semua Tipe Paket</option>
-                        <option value="RENT">Beli Berdurasi</option>
-                        <option value="BUY">Beli Permanen / Full</option>
-                    </select>
+                        options={[
+                            { value: '', label: 'Semua Tipe Paket' },
+                            { value: 'RENT', label: 'Beli Berdurasi' },
+                            { value: 'BUY', label: 'Beli Permanen / Full' },
+                        ]}
+                        placeholder="Semua Tipe Paket"
+                        searchable={false}
+                        size="sm"
+                    />
 
                     {/* Filter Status */}
-                    <select
+                    <InAppSelect
                         value={selectedStatus}
-                        onChange={(e) => {
-                            const val = e.target.value;
+                        onChange={(val) => {
                             setSelectedStatus(val);
                             handleFilterChange(selectedProductId, selectedVariantId, selectedKind, val);
                         }}
-                        className="h-8 px-2.5 text-xs bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                    >
-                        <option value="">Semua Status</option>
-                        {statuses.map((st) => (
-                            <option key={st.value} value={st.value}>{st.label}</option>
-                        ))}
-                    </select>
+                        options={[
+                            { value: '', label: 'Semua Status' },
+                            ...statuses.map((st) => ({ value: st.value, label: st.label })),
+                        ]}
+                        placeholder="Semua Status"
+                        searchable={false}
+                        size="sm"
+                    />
 
                     {(selectedProductId !== '' || selectedVariantId !== '' || selectedKind !== '' || selectedStatus !== '') && (
                         <button
@@ -1051,48 +1060,54 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
                                         <label className="font-semibold text-text block">Produk <span className="text-danger">*</span></label>
-                                        <select
-                                            value={singleForm.data.product_id}
-                                            onChange={(e) => handleSingleProductChange(Number(e.target.value))}
-                                            required
-                                            className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                        >
-                                            {products.map((p) => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                            ))}
-                                        </select>
+                                        <InAppSelect
+                                            value={String(singleForm.data.product_id)}
+                                            onChange={(val) => handleSingleProductChange(Number(val))}
+                                            options={products.map((p) => ({ value: String(p.id), label: p.name }))}
+                                            placeholder="Pilih Produk"
+                                            searchable={products.length > 5}
+                                            searchPlaceholder="Cari produk..."
+                                            size="sm"
+                                            fullWidth
+                                        />
                                         {singleForm.errors.product_id && <p className="text-[11px] text-danger">{singleForm.errors.product_id}</p>}
                                     </div>
 
                                     <div className="space-y-1">
                                         <label className="font-semibold text-text block">Varian Paket <span className="text-text-3 font-normal">(opsional)</span></label>
-                                        <select
-                                            value={singleForm.data.variant_id}
-                                            onChange={(e) => handleSingleVariantChange(e.target.value ? Number(e.target.value) : '')}
-                                            className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                        >
-                                            <option value="">Semua Varian (Stok Global)</option>
-                                            {activeSingleProduct?.variants.map((v) => (
-                                                <option key={v.id} value={v.id}>
-                                                    {v.name} ({v.type})
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <InAppSelect
+                                            value={String(singleForm.data.variant_id)}
+                                            onChange={(val) => handleSingleVariantChange(val ? Number(val) : '')}
+                                            options={[
+                                                { value: '', label: 'Semua Varian (Stok Global)' },
+                                                ...(activeSingleProduct?.variants.map((v) => ({
+                                                    value: String(v.id),
+                                                    label: `${v.name} (${v.type})`,
+                                                })) || []),
+                                            ]}
+                                            placeholder="Semua Varian"
+                                            searchable={(activeSingleProduct?.variants.length || 0) > 5}
+                                            size="sm"
+                                            fullWidth
+                                        />
                                         {singleForm.errors.variant_id && <p className="text-[11px] text-danger">{singleForm.errors.variant_id}</p>}
                                     </div>
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="font-semibold text-text block">Kategori <span className="text-danger">*</span></label>
-                                    <select
+                                    <InAppSelect
                                         value={singleForm.data.kind}
-                                        onChange={(e) => singleForm.setData('kind', e.target.value)}
-                                        required
-                                        className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                    >
-                                        <option value="RENT">Beli Berdurasi</option>
-                                        <option value="BUY">Beli Permanen / Full</option>
-                                    </select>
+                                        onChange={(val) => singleForm.setData('kind', val as any)}
+                                        options={[
+                                            { value: 'RENT', label: 'Beli Berdurasi' },
+                                            { value: 'BUY', label: 'Beli Permanen / Full' },
+                                        ]}
+                                        placeholder="Pilih Kategori"
+                                        searchable={false}
+                                        size="sm"
+                                        fullWidth
+                                    />
                                     {singleForm.errors.kind && <p className="text-[11px] text-danger">{singleForm.errors.kind}</p>}
                                 </div>
 
@@ -1453,48 +1468,54 @@ export default function AccountsIndex({ accounts, summary, products, filters, st
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
                                     <label className="font-semibold text-text block">Produk <span className="text-danger">*</span></label>
-                                    <select
-                                        value={bulkForm.data.product_id}
-                                        onChange={(e) => handleBulkProductChange(Number(e.target.value))}
-                                        required
-                                        className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                    >
-                                        {products.map((p) => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                        ))}
-                                    </select>
+                                    <InAppSelect
+                                        value={String(bulkForm.data.product_id)}
+                                        onChange={(val) => handleBulkProductChange(Number(val))}
+                                        options={products.map((p) => ({ value: String(p.id), label: p.name }))}
+                                        placeholder="Pilih Produk"
+                                        searchable={products.length > 5}
+                                        searchPlaceholder="Cari produk..."
+                                        size="sm"
+                                        fullWidth
+                                    />
                                     {bulkForm.errors.product_id && <p className="text-[11px] text-danger">{bulkForm.errors.product_id}</p>}
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="font-semibold text-text block">Varian Paket <span className="text-text-3 font-normal">(opsional)</span></label>
-                                    <select
-                                        value={bulkForm.data.variant_id}
-                                        onChange={(e) => handleBulkVariantChange(e.target.value ? Number(e.target.value) : '')}
-                                        className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                    >
-                                        <option value="">Semua Varian (Stok Global)</option>
-                                        {activeBulkProduct?.variants.map((v) => (
-                                            <option key={v.id} value={v.id}>
-                                                {v.name} ({v.type})
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <InAppSelect
+                                        value={String(bulkForm.data.variant_id)}
+                                        onChange={(val) => handleBulkVariantChange(val ? Number(val) : '')}
+                                        options={[
+                                            { value: '', label: 'Semua Varian (Stok Global)' },
+                                            ...(activeBulkProduct?.variants.map((v) => ({
+                                                value: String(v.id),
+                                                label: `${v.name} (${v.type})`,
+                                            })) || []),
+                                        ]}
+                                        placeholder="Semua Varian"
+                                        searchable={(activeBulkProduct?.variants.length || 0) > 5}
+                                        size="sm"
+                                        fullWidth
+                                    />
                                     {bulkForm.errors.variant_id && <p className="text-[11px] text-danger">{bulkForm.errors.variant_id}</p>}
                                 </div>
                             </div>
 
                             <div className="space-y-1">
                                 <label className="font-semibold text-text block">Kategori <span className="text-danger">*</span></label>
-                                <select
+                                <InAppSelect
                                     value={bulkForm.data.kind}
-                                    onChange={(e) => bulkForm.setData('kind', e.target.value)}
-                                    required
-                                    className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                >
-                                    <option value="RENT">Beli Berdurasi</option>
-                                    <option value="BUY">Beli Permanen / Full</option>
-                                </select>
+                                    onChange={(val) => bulkForm.setData('kind', val as any)}
+                                    options={[
+                                        { value: 'RENT', label: 'Beli Berdurasi' },
+                                        { value: 'BUY', label: 'Beli Permanen / Full' },
+                                    ]}
+                                    placeholder="Pilih Kategori"
+                                    searchable={false}
+                                    size="sm"
+                                    fullWidth
+                                />
                                 {bulkForm.errors.kind && <p className="text-[11px] text-danger">{bulkForm.errors.kind}</p>}
                             </div>
 

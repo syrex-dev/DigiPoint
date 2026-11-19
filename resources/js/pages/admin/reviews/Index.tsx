@@ -5,6 +5,7 @@ import { Star, Search, Eye, EyeOff, Trash2, CheckCircle2, AlertCircle, Filter } 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { InAppSelect } from '@/components/ui/in-app-select';
 
 interface ReviewAdminItem {
     id: number;
@@ -113,35 +114,36 @@ export default function AdminReviewsIndex({
                     </div>
 
                     <div className="sm:col-span-3">
-                        <select
-                            value={productId}
-                            onChange={(e) => {
-                                setProductId(e.target.value);
-                            }}
-                            className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded-md text-text outline-none focus:border-accent"
-                        >
-                            <option value="">Semua Layanan</option>
-                            {products.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.name}
-                                </option>
-                            ))}
-                        </select>
+                        <InAppSelect
+                            value={String(productId)}
+                            onChange={(val) => setProductId(val)}
+                            options={[
+                                { value: '', label: 'Semua Layanan' },
+                                ...products.map((p) => ({ value: String(p.id), label: p.name })),
+                            ]}
+                            placeholder="Semua Layanan"
+                            searchable={products.length > 5}
+                            searchPlaceholder="Cari layanan..."
+                            fullWidth
+                        />
                     </div>
 
                     <div className="sm:col-span-2">
-                        <select
-                            value={ratingFilter}
-                            onChange={(e) => setRatingFilter(e.target.value)}
-                            className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded-md text-text outline-none focus:border-accent"
-                        >
-                            <option value="">Semua Bintang</option>
-                            <option value="5">5 Bintang</option>
-                            <option value="4">4 Bintang</option>
-                            <option value="3">3 Bintang</option>
-                            <option value="2">2 Bintang</option>
-                            <option value="1">1 Bintang</option>
-                        </select>
+                        <InAppSelect
+                            value={String(ratingFilter)}
+                            onChange={(val) => setRatingFilter(val)}
+                            options={[
+                                { value: '', label: 'Semua Bintang' },
+                                { value: '5', label: '5 Bintang' },
+                                { value: '4', label: '4 Bintang' },
+                                { value: '3', label: '3 Bintang' },
+                                { value: '2', label: '2 Bintang' },
+                                { value: '1', label: '1 Bintang' },
+                            ]}
+                            placeholder="Semua Bintang"
+                            searchable={false}
+                            fullWidth
+                        />
                     </div>
 
                     <div className="sm:col-span-2 flex items-center gap-2">

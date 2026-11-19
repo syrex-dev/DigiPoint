@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { InAppSelect } from '@/components/ui/in-app-select';
 
 export type CatalogTypeFilter = 'ALL' | 'RENT' | 'BUY';
 export type CatalogSortOption = 'default' | 'bestseller' | 'newest' | 'price_asc';
@@ -93,43 +94,36 @@ export function CatalogToolbar({
             <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none shrink-0">
                 {/* Category Dropdown (hidden if <= 1 category) */}
                 {categories.length > 1 && (
-                    <div className="relative shrink-0">
-                        <select
+                    <div className="shrink-0">
+                        <InAppSelect
                             value={selectedCategory}
-                            onChange={(e) => onCategoryChange(e.target.value)}
-                            aria-label="Pilih kategori"
-                            className="h-9 md:h-10 pl-3 pr-8 text-xs font-medium bg-surface border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer appearance-none"
-                        >
-                            <option value="ALL">Semua Kategori</option>
-                            {categories.map((cat) => (
-                                <option key={cat} value={cat}>
-                                    {cat}
-                                </option>
-                            ))}
-                        </select>
-                        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-text-2 text-[10px]">
-                            ▼
-                        </span>
+                            onChange={(val) => onCategoryChange(val)}
+                            options={[
+                                { value: 'ALL', label: 'Semua Kategori' },
+                                ...categories.map((cat) => ({ value: cat, label: cat })),
+                            ]}
+                            placeholder="Pilih Kategori"
+                            ariaLabel="Pilih kategori"
+                            searchable={categories.length > 5}
+                            searchPlaceholder="Cari kategori..."
+                            size="default"
+                            className="h-9 md:h-10 text-xs font-medium"
+                        />
                     </div>
                 )}
 
                 {/* Sort Dropdown */}
-                <div className="relative shrink-0">
-                    <select
+                <div className="shrink-0">
+                    <InAppSelect
                         value={selectedSort}
-                        onChange={(e) => onSortChange(e.target.value as CatalogSortOption)}
-                        aria-label="Urutkan katalog"
-                        className="h-9 md:h-10 pl-3 pr-8 text-xs font-medium bg-surface border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer appearance-none"
-                    >
-                        {sortOptions.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                            </option>
-                        ))}
-                    </select>
-                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-text-2 text-[10px]">
-                        ▼
-                    </span>
+                        onChange={(val) => onSortChange(val as CatalogSortOption)}
+                        options={sortOptions}
+                        placeholder="Urutkan"
+                        ariaLabel="Urutkan katalog"
+                        searchable={false}
+                        size="default"
+                        className="h-9 md:h-10 text-xs font-medium"
+                    />
                 </div>
             </div>
         </div>

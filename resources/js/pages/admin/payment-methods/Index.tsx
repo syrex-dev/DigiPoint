@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Switch } from '@/components/ui/switch';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     CreditCard, 
     Plus, 
@@ -428,16 +429,17 @@ export default function PaymentMethodsIndex({ paymentMethods, types }: IndexProp
                             {/* Type */}
                             <div className="space-y-1">
                                 <label className="font-semibold text-text block">Tipe Pembayaran <span className="text-danger">*</span></label>
-                                <select
+                                <InAppSelect
                                     value={form.data.type}
-                                    onChange={(e) => form.setData('type', e.target.value as any)}
-                                    required
-                                    className="w-full h-8 px-2 bg-surface-2 border border-border rounded text-text focus:outline-none focus:border-accent"
-                                >
-                                    <option value="QRIS">QRIS</option>
-                                    <option value="BANK">Transfer Bank</option>
-                                    <option value="EWALLET">E-Wallet</option>
-                                </select>
+                                    onChange={(val) => form.setData('type', val as any)}
+                                    options={[
+                                        { value: 'QRIS', label: 'QRIS' },
+                                        { value: 'BANK', label: 'Transfer Bank' },
+                                        { value: 'EWALLET', label: 'E-Wallet' },
+                                    ]}
+                                    searchable={false}
+                                    fullWidth
+                                />
                             </div>
 
                             {/* Label */}
