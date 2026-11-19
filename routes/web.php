@@ -14,6 +14,9 @@ $verifyThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:30,
 $searchThrottle = app()->environment('testing') ? 'throttle:10,1' : 'throttle:30,1';
 $reviewThrottle = app()->environment('testing') ? 'throttle:5,1' : 'throttle:15,1';
 
+Route::get('/manifest.webmanifest', \App\Http\Controllers\PwaManifestController::class)->name('pwa.manifest');
+Route::get('/manifest.json', \App\Http\Controllers\PwaManifestController::class);
+
 Route::get('/', [StorefrontController::class, 'index'])->name('home');
 Route::get('/p/{slug}', [ProductController::class, 'show'])->name('product.show');
 

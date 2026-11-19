@@ -10,6 +10,7 @@ import { SharedSettings, SharedPendingOrder } from '@/types/shop';
 
 import { BrandMark } from '@/components/shop/BrandMark';
 import { AnnouncementBar } from '@/components/shop/AnnouncementBar';
+import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
 
 interface PublicLayoutProps {
     storeName?: string;
@@ -90,6 +91,11 @@ export function PublicLayout({
 
                     {/* Right Action Bar */}
                     <div className="flex items-center gap-2 sm:gap-3">
+                        {/* PWA Install Button (Desktop & Tablet) */}
+                        <div className="hidden sm:block">
+                            <PwaInstallPrompt role="public" variant="button" appName={storeName || settings?.store_name || 'StreamPoint'} />
+                        </div>
+
                         {/* Riwayat & Cek Pesanan (Desktop & Tablet) */}
                         <Link
                             href="/cek-pesanan"
@@ -116,6 +122,15 @@ export function PublicLayout({
 
             {/* Footer (Hidden on Mobile) */}
             <Footer storeName={storeName} settings={settings} socialLinks={socialLinks} paymentMethods={paymentMethods} />
+
+            {/* Mobile Floating Install Banner (Positioned cleanly above Mobile Bottom Nav) */}
+            {!isProductPage && (
+                <div className="md:hidden fixed bottom-16 inset-x-3 z-30 pointer-events-none">
+                    <div className="pointer-events-auto max-w-sm mx-auto">
+                        <PwaInstallPrompt role="public" variant="banner" appName={storeName || settings?.store_name || 'StreamPoint'} />
+                    </div>
+                </div>
+            )}
 
             {/* Mobile Bottom Navigation Bar (Active on Mobile, Replaces Hamburger & Footer) */}
             <MobileBottomNav adminWhatsapp={settings?.admin_whatsapp} isProductPage={isProductPage} />

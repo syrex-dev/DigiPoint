@@ -9,6 +9,20 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title inertia>{{ $appSetting->store_name ?: config('app.name', 'StreamPoint') }}</title>
+
+        <!-- PWA Primary Meta Tags -->
+        <meta name="theme-color" content="{{ $accentPreset === 'mono' ? '#18181B' : ($accentPreset === 'emerald' ? '#10B981' : ($accentPreset === 'blue' ? '#3B82F6' : '#14B8A6')) }}">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'StreamPoint')) }}">
+        <meta name="application-name" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'StreamPoint')) }}">
+
+        <!-- Dynamic Manifest Link (Role-aware: Admin vs Public) -->
+        <link id="manifest-link" rel="manifest" href="{{ request()->is('admin*') ? '/manifest.webmanifest?role=admin' : '/manifest.webmanifest' }}">
+        <link rel="apple-touch-icon" sizes="192x192" href="{{ request()->is('admin*') ? '/pwa-admin-192.png' : '/pwa-192.png' }}">
+        <link rel="apple-touch-icon" sizes="512x512" href="{{ request()->is('admin*') ? '/pwa-admin-512.png' : '/pwa-512.png' }}">
+
         <script>
             window.__initialStoreName = @json($appSetting->store_name ?: config('app.name', 'StreamPoint'));
         </script>
@@ -60,5 +74,14 @@
     </head>
     <body class="bg-bg text-text font-sans antialiased selection:bg-accent selection:text-on-accent min-h-screen">
         @inertia
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('/sw.js').catch(function(err) {
+                        console.warn('[PWA] Service Worker registration failed', err);
+                    });
+                });
+            }
+        </script>
     </body>
 </html>

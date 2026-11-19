@@ -21,6 +21,7 @@ import {
 import { ThemeToggle } from '@/components/shop/ThemeToggle';
 import { BrandMark } from '@/components/shop/BrandMark';
 import { FlashBanner } from '@/components/admin/FlashBanner';
+import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
 import { SharedSettings } from '@/types/shop';
 
 interface AdminLayoutProps {
@@ -276,6 +277,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </Link>
 
                 <div className="flex items-center gap-2 shrink-0">
+                    <PwaInstallPrompt role="admin" variant="icon" appName="SP Admin" />
                     <Link
                         href="/"
                         target="_blank"
@@ -335,7 +337,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         {renderNav(true)}
 
                         {/* Drawer Footer */}
-                        <div className="p-3 border-t border-border bg-surface-2/40 space-y-1 shrink-0">
+                        <div className="p-3 border-t border-border bg-surface-2/40 space-y-2 shrink-0">
+                            <PwaInstallPrompt role="admin" variant="button" className="w-full justify-center" appName="SP Admin" />
                             <Link
                                 href="/settings/profile"
                                 onClick={() => setIsMobileMenuOpen(false)}
@@ -465,6 +468,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                     {/* Right: Quick Actions */}
                     <div className="flex items-center gap-3">
+                        <PwaInstallPrompt role="admin" variant="button" appName="SP Admin" />
+
                         <Link
                             href="/"
                             target="_blank"

@@ -1,7 +1,21 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import type React from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { initializeTheme } from '@/hooks/use-appearance';
+
+// Sync PWA manifest link dynamically on Inertia navigation
+if (typeof window !== 'undefined') {
+    router.on('navigate', () => {
+        const manifestLink = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+        if (manifestLink) {
+            const isAdmin = window.location.pathname.startsWith('/admin');
+            const targetHref = isAdmin ? '/manifest.webmanifest?role=admin' : '/manifest.webmanifest';
+            if (manifestLink.getAttribute('href') !== targetHref) {
+                manifestLink.setAttribute('href', targetHref);
+            }
+        }
+    });
+}
 
 const appName = typeof window !== 'undefined' && (window as any).__initialStoreName
     ? (window as any).__initialStoreName
