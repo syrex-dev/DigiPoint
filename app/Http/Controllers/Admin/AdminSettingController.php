@@ -216,6 +216,15 @@ class AdminSettingController extends Controller
         $setting->update($updateData);
         Setting::clearCurrentInstance();
 
+        // If favicon was updated, regenerate PWA icons automatically
+        if (isset($updateData['store_favicon_path']) && $updateData['store_favicon_path']) {
+            try {
+                app(\App\Services\PwaIconService::class)->generateFromSetting();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[AdminSetting] PWA icon auto-generation failed: ' . $e->getMessage());
+            }
+        }
+
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
     }
 

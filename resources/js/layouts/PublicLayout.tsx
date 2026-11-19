@@ -131,7 +131,7 @@ export function PublicLayout({
             <FloatingWhatsApp phone={settings?.admin_whatsapp} isProductPage={isProductPage} />
 
             {/* Always Show Install Pop-up on Devices that have not installed the app */}
-            <PwaAutoPrompt role="public" appName={storeName || settings?.store_name || 'DigiPoint'} />
+            <PwaAutoPrompt role="public" appName={storeName || settings?.store_name || 'DigiPoint'} iconUrl={settings?.store_favicon_path} />
         </div>
     );
 }

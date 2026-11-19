@@ -15,6 +15,7 @@ class PwaManifestController extends Controller
     {
         $setting = Setting::current();
         $storeName = $setting->store_name ?: config('app.name', 'DigiPoint');
+        $v = substr(md5(($setting->updated_at?->toIso8601String() ?? '') . ($setting->store_favicon_path ?? '') . 'dp1'), 0, 8);
 
         $accentMap = [
             'teal' => '#14B8A6',
@@ -27,6 +28,16 @@ class PwaManifestController extends Controller
         $isAdmin = $request->query('role') === 'admin'
             || ($request->user() && $request->user()->is_admin)
             || str_contains($request->header('referer', ''), '/admin');
+
+        $customFaviconEntry = [];
+        if (!empty($setting->store_favicon_path)) {
+            $customFaviconEntry[] = [
+                'src' => $setting->store_favicon_path,
+                'sizes' => 'any',
+                'type' => 'image/webp',
+                'purpose' => 'any',
+            ];
+        }
 
         if ($isAdmin) {
             $manifest = [
@@ -41,54 +52,54 @@ class PwaManifestController extends Controller
                 'background_color' => '#09090B',
                 'theme_color' => '#09090B',
                 'categories' => ['business', 'productivity'],
-                'icons' => [
+                'icons' => array_merge($customFaviconEntry, [
                     [
-                        'src' => '/pwa-admin-192.png',
+                        'src' => "/pwa-admin-192.png?v={$v}",
                         'sizes' => '192x192',
                         'type' => 'image/png',
                         'purpose' => 'any',
                     ],
                     [
-                        'src' => '/pwa-admin-512.png',
+                        'src' => "/pwa-admin-512.png?v={$v}",
                         'sizes' => '512x512',
                         'type' => 'image/png',
                         'purpose' => 'any',
                     ],
                     [
-                        'src' => '/pwa-admin-512.png',
+                        'src' => "/pwa-admin-512.png?v={$v}",
                         'sizes' => '512x512',
                         'type' => 'image/png',
                         'purpose' => 'maskable',
                     ],
-                ],
+                ]),
                 'shortcuts' => [
                     [
                         'name' => 'Kelola Pesanan',
                         'short_name' => 'Pesanan',
                         'description' => 'Lihat dan verifikasi pesanan pelanggan',
                         'url' => '/admin/orders',
-                        'icons' => [['src' => '/pwa-admin-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-admin-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                     [
                         'name' => 'Katalog Produk',
                         'short_name' => 'Produk',
                         'description' => 'Kelola produk dan varian layanan',
                         'url' => '/admin/products',
-                        'icons' => [['src' => '/pwa-admin-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-admin-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                     [
                         'name' => 'Stok Akun',
                         'short_name' => 'Stok',
                         'description' => 'Kelola inventaris akun siap kirim',
                         'url' => '/admin/accounts',
-                        'icons' => [['src' => '/pwa-admin-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-admin-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                     [
                         'name' => 'Buka Etalase Toko',
                         'short_name' => 'Toko',
                         'description' => 'Kunjungi etalase toko publik',
                         'url' => '/',
-                        'icons' => [['src' => '/pwa-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                 ],
             ];
@@ -105,47 +116,47 @@ class PwaManifestController extends Controller
                 'background_color' => '#09090B',
                 'theme_color' => $accentColor,
                 'categories' => ['shopping', 'entertainment', 'utilities'],
-                'icons' => [
+                'icons' => array_merge($customFaviconEntry, [
                     [
-                        'src' => '/pwa-192.png',
+                        'src' => "/pwa-192.png?v={$v}",
                         'sizes' => '192x192',
                         'type' => 'image/png',
                         'purpose' => 'any',
                     ],
                     [
-                        'src' => '/pwa-512.png',
+                        'src' => "/pwa-512.png?v={$v}",
                         'sizes' => '512x512',
                         'type' => 'image/png',
                         'purpose' => 'any',
                     ],
                     [
-                        'src' => '/pwa-512-maskable.png',
+                        'src' => "/pwa-512-maskable.png?v={$v}",
                         'sizes' => '512x512',
                         'type' => 'image/png',
                         'purpose' => 'maskable',
                     ],
-                ],
+                ]),
                 'shortcuts' => [
                     [
                         'name' => 'Katalog Layanan',
                         'short_name' => 'Katalog',
                         'description' => 'Jelajahi semua paket langganan dan produk',
                         'url' => '/',
-                        'icons' => [['src' => '/pwa-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                     [
                         'name' => 'Cek Status Pesanan',
                         'short_name' => 'Lacak',
                         'description' => 'Lacak status transaksi dengan nomor HP',
                         'url' => '/cek-pesanan',
-                        'icons' => [['src' => '/pwa-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                     [
                         'name' => 'Panel Admin',
                         'short_name' => 'Admin',
                         'description' => 'Masuk ke panel kontrol admin',
                         'url' => '/admin',
-                        'icons' => [['src' => '/pwa-admin-192.png', 'sizes' => '192x192']],
+                        'icons' => [['src' => "/pwa-admin-192.png?v={$v}", 'sizes' => '192x192']],
                     ],
                 ],
             ];

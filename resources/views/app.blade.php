@@ -1,6 +1,7 @@
 @php
     $appSetting = \App\Models\Setting::current();
     $accentPreset = in_array($appSetting->accent_preset, ['emerald', 'teal', 'blue', 'mono']) ? $appSetting->accent_preset : 'emerald';
+    $assetVersion = substr(md5(($appSetting->updated_at?->toIso8601String() ?? '') . ($appSetting->store_favicon_path ?? '') . 'dp1'), 0, 8);
 @endphp
 <!DOCTYPE html>
 <html lang="id" data-accent="{{ $accentPreset }}" class="{{ request()->cookie('appearance') === 'dark' ? 'dark' : '' }}" style="{{ request()->cookie('appearance') === 'dark' ? 'color-scheme: dark;' : '' }}">
@@ -19,9 +20,9 @@
         <meta name="application-name" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'DigiPoint')) }}">
 
         <!-- Dynamic Manifest Link (Role-aware: Admin vs Public) -->
-        <link id="manifest-link" rel="manifest" href="{{ request()->is('admin*') ? '/manifest.webmanifest?role=admin' : '/manifest.webmanifest' }}">
-        <link rel="apple-touch-icon" sizes="192x192" href="{{ request()->is('admin*') ? '/pwa-admin-192.png' : '/pwa-192.png' }}">
-        <link rel="apple-touch-icon" sizes="512x512" href="{{ request()->is('admin*') ? '/pwa-admin-512.png' : '/pwa-512.png' }}">
+        <link id="manifest-link" rel="manifest" href="{{ request()->is('admin*') ? '/manifest.webmanifest?role=admin&v='.$assetVersion : '/manifest.webmanifest?v='.$assetVersion }}">
+        <link rel="apple-touch-icon" sizes="192x192" href="{{ request()->is('admin*') ? '/pwa-admin-192.png?v='.$assetVersion : '/pwa-192.png?v='.$assetVersion }}">
+        <link rel="apple-touch-icon" sizes="512x512" href="{{ request()->is('admin*') ? '/pwa-admin-512.png?v='.$assetVersion : '/pwa-512.png?v='.$assetVersion }}">
 
         <script>
             window.__initialStoreName = @json($appSetting->store_name ?: config('app.name', 'DigiPoint'));
@@ -56,16 +57,13 @@
         </style>
 
         @if (!empty($appSetting->store_favicon_path))
-            <link rel="icon" href="{{ $appSetting->store_favicon_path }}">
-            <link rel="shortcut icon" href="{{ $appSetting->store_favicon_path }}">
-            <link rel="apple-touch-icon" href="{{ $appSetting->store_favicon_path }}">
+            <link rel="icon" href="{{ $appSetting->store_favicon_path }}?v={{ $assetVersion }}">
+            <link rel="shortcut icon" href="{{ $appSetting->store_favicon_path }}?v={{ $assetVersion }}">
+            <link rel="apple-touch-icon" href="{{ $appSetting->store_favicon_path }}?v={{ $assetVersion }}">
         @else
-            <link rel="icon" href="/favicon.svg?v=sp3" type="image/svg+xml">
-            <link rel="icon" href="/brand/logo-icon-light.svg?v=sp3" type="image/svg+xml" media="(prefers-color-scheme: light)">
-            <link rel="icon" href="/brand/logo-icon-dark.svg?v=sp3" type="image/svg+xml" media="(prefers-color-scheme: dark)">
-            <link rel="icon" href="/favicon.ico?v=sp3" sizes="any">
-            <link rel="shortcut icon" href="/favicon.ico?v=sp3">
-            <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=sp3">
+            <link rel="icon" href="/pwa-192.png?v={{ $assetVersion }}" sizes="192x192" type="image/png">
+            <link rel="icon" href="/favicon.svg?v={{ $assetVersion }}" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={{ $assetVersion }}">
         @endif
 
         @viteReactRefresh

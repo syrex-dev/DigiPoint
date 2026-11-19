@@ -1,9 +1,9 @@
 // ==============================================================================
-// StreamPoint Progressive Web App (PWA) Service Worker
-// Version: 1.0.0
+// DigiPoint Progressive Web App (PWA) Service Worker
+// Version: 2.0.0
 // ==============================================================================
 
-const CACHE_NAME = 'streampoint-pwa-v1';
+const CACHE_NAME = 'digipoint-pwa-v3';
 const PRECACHE_ASSETS = [
     '/offline.html',
     '/pwa-192.png',
@@ -86,7 +86,7 @@ self.addEventListener('fetch', (event) => {
         url.pathname.endsWith('.webp')
     ) {
         event.respondWith(
-            caches.match(request).then((cachedResponse) => {
+            caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
                 const fetchPromise = fetch(request).then((networkResponse) => {
                     if (networkResponse && networkResponse.status === 200) {
                         const copy = networkResponse.clone();

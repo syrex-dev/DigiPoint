@@ -23,17 +23,20 @@ import {
 interface PwaAutoPromptProps {
     role?: 'public' | 'admin';
     appName?: string;
+    iconUrl?: string | null;
 }
 
 export function PwaAutoPrompt({
     role = 'public',
     appName = role === 'admin' ? 'DigiPoint Admin' : 'DigiPoint',
+    iconUrl,
 }: PwaAutoPromptProps) {
     const { canInstall, isInstalled, isIos, install } = usePwaInstall();
     const [isOpen, setIsOpen] = useState(false);
     const [showGuide, setShowGuide] = useState(false);
 
-    const iconSrc = role === 'admin' ? '/pwa-admin-192.png' : '/pwa-192.png';
+    const fallbackIcon = role === 'admin' ? '/pwa-admin-192.png?v=dp1' : '/pwa-192.png?v=dp1';
+    const iconSrc = iconUrl || fallbackIcon;
     const roleBadge = role === 'admin' ? 'Aplikasi Khusus Admin' : 'Aplikasi Web Mandiri';
     const descriptionText =
         role === 'admin'

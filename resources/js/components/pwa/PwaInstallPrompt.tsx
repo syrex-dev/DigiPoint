@@ -15,6 +15,7 @@ interface PwaInstallPromptProps {
     variant?: 'button' | 'banner' | 'icon';
     appName?: string;
     className?: string;
+    iconUrl?: string | null;
 }
 
 export function PwaInstallPrompt({
@@ -22,6 +23,7 @@ export function PwaInstallPrompt({
     variant = 'button',
     appName = role === 'admin' ? 'Admin Panel' : 'DigiPoint',
     className = '',
+    iconUrl,
 }: PwaInstallPromptProps) {
     const { canInstall, isInstalled, isIos, install } = usePwaInstall();
     const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -34,7 +36,8 @@ export function PwaInstallPrompt({
         }
     });
 
-    const iconSrc = role === 'admin' ? '/pwa-admin-192.png' : '/pwa-192.png';
+    const fallbackIcon = role === 'admin' ? '/pwa-admin-192.png?v=dp1' : '/pwa-192.png?v=dp1';
+    const iconSrc = iconUrl || fallbackIcon;
     const defaultLabel = role === 'admin' ? 'Pasang App Admin' : 'Pasang Aplikasi';
 
     const handleInstallClick = async () => {

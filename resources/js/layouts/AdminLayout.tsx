@@ -278,7 +278,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </Link>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <PwaInstallPrompt role="admin" variant="icon" appName="DigiPoint Admin" />
+                    <PwaInstallPrompt role="admin" variant="icon" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} iconUrl={settings?.store_favicon_path} />
                     <Link
                         href="/"
                         target="_blank"
@@ -339,7 +339,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                         {/* Drawer Footer */}
                         <div className="p-3 border-t border-border bg-surface-2/40 space-y-2 shrink-0">
-                            <PwaInstallPrompt role="admin" variant="button" className="w-full justify-center" appName="DigiPoint Admin" />
+                            <PwaInstallPrompt role="admin" variant="button" className="w-full justify-center" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} iconUrl={settings?.store_favicon_path} />
                             <Link
                                 href="/settings/profile"
                                 onClick={() => setIsMobileMenuOpen(false)}
@@ -469,7 +469,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                     {/* Right: Quick Actions */}
                     <div className="flex items-center gap-3">
-                        <PwaInstallPrompt role="admin" variant="button" appName="DigiPoint Admin" />
+                        <PwaInstallPrompt role="admin" variant="button" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} iconUrl={settings?.store_favicon_path} />
 
                         <Link
                             href="/"
@@ -613,7 +613,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </nav>
 
             {/* Always Show Install Pop-up on Devices that have not installed the app */}
-            <PwaAutoPrompt role="admin" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} />
+            <PwaAutoPrompt role="admin" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} iconUrl={settings?.store_favicon_path} />
         </div>
     );
 }
