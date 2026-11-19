@@ -126,7 +126,7 @@ export function FaqModal({ open, onOpenChange, adminWhatsapp }: FaqModalProps) {
                     {cleanAdminPhone ? (
                         <a
                             href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(
-                                'Halo Admin StreamPoint, saya memiliki pertanyaan seputar layanan...'
+                                'Halo Admin DigiPoint, saya memiliki pertanyaan seputar layanan...'
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"

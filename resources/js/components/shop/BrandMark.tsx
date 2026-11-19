@@ -29,7 +29,7 @@ export function BrandMark({
         storeTagline?: string | null;
     }>().props;
 
-    const storeName = settings?.store_name || name || 'StreamPoint';
+    const storeName = settings?.store_name || name || 'DigiPoint';
     const storeLogo = settings?.store_logo_path;
     const storeLogoDark = settings?.store_logo_dark_path;
     const brandFormat = settings?.navbar_brand_format ?? 'logo_only';
@@ -102,7 +102,7 @@ export function BrandMark({
         );
     }
 
-    const isDefaultBrand = !settings?.store_name || settings?.store_name === 'StreamPoint';
+    const isDefaultBrand = !settings?.store_name || settings?.store_name === 'DigiPoint';
 
     // Full horizontal vector logo - clean, pure logo with no text underneath
     if (variant === 'full' || (variant === 'auto' && isDefaultBrand && !showTagline)) {

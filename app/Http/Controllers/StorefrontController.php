@@ -214,7 +214,7 @@ class StorefrontController extends Controller
         ];
 
         return Inertia::render('storefront/Index', [
-            'storeName' => $setting->store_name ?: config('app.name', 'StreamPoint'),
+            'storeName' => $setting->store_name ?: config('app.name', 'DigiPoint'),
             'storeLogo' => $setting->store_logo_path,
             'storeLogoDark' => $setting->store_logo_dark_path,
             'storeTagline' => $setting->store_tagline,

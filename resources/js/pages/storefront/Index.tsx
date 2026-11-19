@@ -60,7 +60,7 @@ interface StorefrontProps {
 }
 
 export default function StorefrontIndex({
-    storeName = 'StreamPoint',
+    storeName = 'DigiPoint',
     storeLogo,
     storeTagline,
     deliveryEta,
@@ -375,7 +375,7 @@ export default function StorefrontIndex({
                                 {customRequest?.enabled && adminWhatsapp && (
                                     <a
                                         href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(
-                                            'Halo Admin StreamPoint, saya ingin menanyakan ketersediaan layanan khusus...'
+                                            'Halo Admin DigiPoint, saya ingin menanyakan ketersediaan layanan khusus...'
                                         )}`}
                                         target="_blank"
                                         rel="noopener noreferrer"

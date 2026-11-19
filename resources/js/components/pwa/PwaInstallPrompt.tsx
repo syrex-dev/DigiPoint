@@ -20,7 +20,7 @@ interface PwaInstallPromptProps {
 export function PwaInstallPrompt({
     role = 'public',
     variant = 'button',
-    appName = role === 'admin' ? 'Admin Panel' : 'StreamPoint',
+    appName = role === 'admin' ? 'Admin Panel' : 'DigiPoint',
     className = '',
 }: PwaInstallPromptProps) {
     const { canInstall, isInstalled, isIos, install } = usePwaInstall();
@@ -172,7 +172,7 @@ export function PwaInstallPrompt({
                                 <DialogDescription className="text-xs text-text-2">
                                     {role === 'admin'
                                         ? 'Aplikasi Web Mandiri Khusus Administrator'
-                                        : 'Aplikasi Web Mandiri StreamPoint'}
+                                        : `Aplikasi Web Mandiri ${appName}`}
                                 </DialogDescription>
                             </div>
                         </div>

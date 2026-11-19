@@ -131,7 +131,7 @@ class ProductController extends Controller
         ] : null;
 
         return Inertia::render('product/Show', [
-            'storeName' => $setting->store_name ?: config('app.name', 'StreamPoint'),
+            'storeName' => $setting->store_name ?: config('app.name', 'DigiPoint'),
             'deliveryEta' => $setting->delivery_eta,
             'product' => [
                 'id' => $product->id,

@@ -480,7 +480,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         value={generalData.store_name}
                                         onChange={(e) => setGeneralData({ ...generalData, store_name: e.target.value })}
                                         className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent"
-                                        placeholder="StreamPoint"
+                                        placeholder="DigiPoint"
                                     />
                                 </div>
 

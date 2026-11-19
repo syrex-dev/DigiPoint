@@ -25,7 +25,7 @@ export function MobileBottomNav({ adminWhatsapp, isProductPage = false }: Mobile
     const isCatalogActive = !isOrdersActive && !isCaraPesanActive && (url === '/' || url.startsWith('/#') || url.startsWith('/p/'));
 
     const waUrl = cleanPhone
-        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Halo Admin, saya butuh bantuan terkait pemesanan di StreamPoint.')}`
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Halo Admin, saya butuh bantuan terkait pemesanan di DigiPoint.')}`
         : '/#faq';
 
     return (

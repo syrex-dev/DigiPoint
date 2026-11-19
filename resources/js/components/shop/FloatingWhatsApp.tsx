@@ -40,12 +40,12 @@ export function FloatingWhatsApp({ phone, isProductPage = false }: FloatingWhats
         clean = '62' + clean.slice(1);
     }
 
-    const waUrl = `https://wa.me/${clean}?text=${encodeURIComponent('Halo Admin, saya butuh bantuan terkait layanan StreamPoint.')}`;
+    const waUrl = `https://wa.me/${clean}?text=${encodeURIComponent('Halo Admin, saya butuh bantuan terkait layanan DigiPoint.')}`;
 
     return (
         <div
             className={`fixed right-3 sm:right-5 z-40 flex items-center bg-surface/95 backdrop-blur-md border border-border-strong rounded-full shadow-lg transition-all duration-300 animate-in fade-in select-none ${
-                isProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-[4.25rem] md:bottom-6'
+                isProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-[4.5rem] md:bottom-6'
             }`}
         >
             {/* Clickable WhatsApp Action */}

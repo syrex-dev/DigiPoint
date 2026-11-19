@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
-        $storeName = $setting->store_name ?: config('app.name', 'StreamPoint');
+        $storeName = $setting->store_name ?: config('app.name', 'DigiPoint');
 
         $shared = [
             ...parent::share($request),

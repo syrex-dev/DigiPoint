@@ -104,7 +104,7 @@ class InvoiceController extends Controller
         $setting = \App\Models\Setting::current();
 
         return Inertia::render('invoice/Show', [
-            'storeName' => $setting->store_name ?: config('app.name', 'StreamPoint'),
+            'storeName' => $setting->store_name ?: config('app.name', 'DigiPoint'),
             'adminWhatsapp' => $setting->admin_whatsapp,
             'admin_whatsapp' => $setting->admin_whatsapp,
             'isAuthorized' => $isAuthorized,

@@ -27,7 +27,7 @@ interface PwaAutoPromptProps {
 
 export function PwaAutoPrompt({
     role = 'public',
-    appName = role === 'admin' ? 'StreamPoint Admin' : 'StreamPoint',
+    appName = role === 'admin' ? 'DigiPoint Admin' : 'DigiPoint',
 }: PwaAutoPromptProps) {
     const { canInstall, isInstalled, isIos, install } = usePwaInstall();
     const [isOpen, setIsOpen] = useState(false);

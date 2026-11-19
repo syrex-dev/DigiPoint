@@ -19,7 +19,7 @@ if (typeof window !== 'undefined') {
 
 const appName = typeof window !== 'undefined' && (window as any).__initialStoreName
     ? (window as any).__initialStoreName
-    : (import.meta.env.VITE_APP_NAME || 'StreamPoint');
+    : (import.meta.env.VITE_APP_NAME || 'DigiPoint');
 
 void createInertiaApp({
     title: (title) => {

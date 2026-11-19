@@ -22,7 +22,7 @@ interface FooterProps {
     className?: string;
 }
 
-export function Footer({ storeName = 'StreamPoint', settings, socialLinks, paymentMethods = [], className = '' }: FooterProps) {
+export function Footer({ storeName = 'DigiPoint', settings, socialLinks, paymentMethods = [], className = '' }: FooterProps) {
     const currentYear = new Date().getFullYear();
     const adminPhone = settings?.admin_whatsapp;
     const businessHours = settings?.business_hours || 'Setiap hari, 09.00 - 21.00 WIB';

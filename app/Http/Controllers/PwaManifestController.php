@@ -14,7 +14,7 @@ class PwaManifestController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $setting = Setting::current();
-        $storeName = $setting->store_name ?: config('app.name', 'StreamPoint');
+        $storeName = $setting->store_name ?: config('app.name', 'DigiPoint');
 
         $accentMap = [
             'teal' => '#14B8A6',
