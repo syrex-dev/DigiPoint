@@ -367,42 +367,28 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             }`}>
                 {/* Brand Header */}
                 <div className={`h-14 border-b border-border flex items-center shrink-0 ${
-                    isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3.5 gap-2'
+                    isSidebarCollapsed ? 'justify-center px-2' : 'px-4'
                 }`}>
                     {!isSidebarCollapsed ? (
-                        <>
-                            <Link href="/admin" className="flex items-center min-w-0 flex-1 overflow-hidden" title="Dashboard Admin">
-                                <BrandMark
-                                    variant="full"
-                                    showTagline={false}
-                                    logoClassName="h-7 sm:h-8 w-auto max-w-[150px] object-contain shrink-0"
-                                />
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={toggleSidebar}
-                                className="p-1.5 text-text-3 hover:text-text hover:bg-surface-hover rounded-md transition-colors shrink-0 cursor-pointer"
-                                title="Perkecil sidebar (Ctrl+B)"
-                                aria-label="Perkecil sidebar"
-                            >
-                                <PanelLeftClose className="w-4 h-4" />
-                            </button>
-                        </>
+                        <Link href="/admin" className="flex items-center min-w-0 w-full overflow-hidden" title="Dashboard Admin">
+                            <BrandMark
+                                variant="full"
+                                showTagline={false}
+                                logoClassName="h-7 sm:h-8 w-auto max-w-[170px] object-contain shrink-0"
+                            />
+                        </Link>
                     ) : (
-                        <button
-                            type="button"
-                            onClick={toggleSidebar}
-                            className="w-10 h-10 rounded-lg bg-surface-2 hover:bg-surface-hover border border-border flex items-center justify-center transition-colors group cursor-pointer"
-                            title="Perluas sidebar (Ctrl+B)"
-                            aria-label="Perluas sidebar"
+                        <Link
+                            href="/admin"
+                            className="w-10 h-10 rounded-lg bg-surface-2 hover:bg-surface-hover border border-border flex items-center justify-center transition-colors cursor-pointer"
+                            title="Dashboard Admin"
                         >
                             {settings?.store_favicon_path ? (
-                                <img src={settings.store_favicon_path} alt="Logo" className="w-5 h-5 object-contain group-hover:hidden" />
+                                <img src={settings.store_favicon_path} alt="Logo" className="w-5 h-5 object-contain" />
                             ) : (
-                                <LayoutDashboard className="w-4 h-4 text-accent-text group-hover:hidden" />
+                                <LayoutDashboard className="w-4 h-4 text-accent-text" />
                             )}
-                            <PanelLeftOpen className="w-4 h-4 text-accent-text hidden group-hover:block" />
-                        </button>
+                        </Link>
                     )}
                 </div>
 
