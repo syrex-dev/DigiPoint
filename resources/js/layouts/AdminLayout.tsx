@@ -22,6 +22,7 @@ import { ThemeToggle } from '@/components/shop/ThemeToggle';
 import { BrandMark } from '@/components/shop/BrandMark';
 import { FlashBanner } from '@/components/admin/FlashBanner';
 import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
+import { PwaAutoPrompt } from '@/components/pwa/PwaAutoPrompt';
 import { SharedSettings } from '@/types/shop';
 
 interface AdminLayoutProps {
@@ -610,6 +611,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     )}
                 </button>
             </nav>
+
+            {/* Always Show Install Pop-up on Devices that have not installed the app */}
+            <PwaAutoPrompt role="admin" appName={settings?.store_name ? `${settings.store_name} Admin` : 'SP Admin'} />
         </div>
     );
 }

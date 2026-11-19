@@ -11,6 +11,7 @@ import { SharedSettings, SharedPendingOrder } from '@/types/shop';
 import { BrandMark } from '@/components/shop/BrandMark';
 import { AnnouncementBar } from '@/components/shop/AnnouncementBar';
 import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
+import { PwaAutoPrompt } from '@/components/pwa/PwaAutoPrompt';
 
 interface PublicLayoutProps {
     storeName?: string;
@@ -137,6 +138,9 @@ export function PublicLayout({
 
             {/* Floating WhatsApp Help Button (Only on Desktop, or Mobile Product Page) */}
             <FloatingWhatsApp phone={settings?.admin_whatsapp} isProductPage={isProductPage} />
+
+            {/* Always Show Install Pop-up on Devices that have not installed the app */}
+            <PwaAutoPrompt role="public" appName={storeName || settings?.store_name || 'StreamPoint'} />
         </div>
     );
 }
