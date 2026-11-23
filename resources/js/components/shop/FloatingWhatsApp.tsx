@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-    MessageCircle, 
+    MessageSquare, 
     X, 
-    Bot, 
     Send, 
     RotateCcw, 
     ExternalLink, 
-    ChevronDown, 
-    Sparkles, 
     ShieldCheck, 
-    Loader2 
+    Loader2, 
+    Headphones, 
+    PhoneCall 
 } from 'lucide-react';
 
 interface FloatingWhatsAppProps {
@@ -33,7 +32,6 @@ export function FloatingWhatsApp({
     supportMode = 'telegram',
     isProductPage = false,
 }: FloatingWhatsAppProps) {
-    const [isDismissed, setIsDismissed] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const [inputMessage, setInputMessage] = useState('');
     const [isTyping, setIsTyping] = useState(false);
@@ -53,19 +51,19 @@ export function FloatingWhatsApp({
     const initialGreeting: ChatMessage = {
         id: 'msg-welcome',
         sender: 'bot',
-        text: '👋 <b>Halo!</b> Selamat datang di <b>Layanan Bantuan Otomatis DigiPoint</b>.<br><br>Asisten bot ini aktif <b>24 jam non-stop</b> untuk mengecek pesanan, panduan kendala, dan mencatat klaim garansi secara instan tanpa perlu menunggu admin membalas manual.<br><br>Silakan pilih menu bantuan di bawah:',
+        text: '<b>Selamat datang di Layanan Pelanggan DigiPoint</b><br><br>Kami siap membantu Anda untuk pengecekan pesanan, kendala akun streaming, atau klaim garansi.<br><br>Silakan pilih opsi bantuan berikut atau tulis nomor invoice Anda:',
         quickReplies: [
-            { label: '🔍 Cek Status Pesanan', action: 'menu_check_order' },
-            { label: '⚠️ Lapor Kendala / Garansi', action: 'menu_report_issue' },
-            { label: '💡 Solusi Cepat & FAQ', action: 'menu_faq' },
-            { label: '💬 Kirim Masukan ke Admin', action: 'menu_feedback' },
+            { label: 'Cek Status Pesanan', action: 'menu_check_order' },
+            { label: 'Lapor Kendala & Garansi', action: 'menu_report_issue' },
+            { label: 'Panduan & FAQ', action: 'menu_faq' },
+            { label: 'Kirim Pesan ke Admin', action: 'menu_feedback' },
         ],
         timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     };
 
     const [messages, setMessages] = useState<ChatMessage[]>(() => {
         try {
-            const saved = localStorage.getItem('digipoint_inapp_chat_v1');
+            const saved = localStorage.getItem('digipoint_inapp_chat_v2');
             if (saved) {
                 const parsed = JSON.parse(saved);
                 if (Array.isArray(parsed) && parsed.length > 0) {
@@ -105,7 +103,7 @@ export function FloatingWhatsApp({
     // Save chat history to localStorage
     useEffect(() => {
         try {
-            localStorage.setItem('digipoint_inapp_chat_v1', JSON.stringify(messages));
+            localStorage.setItem('digipoint_inapp_chat_v2', JSON.stringify(messages));
         } catch {
             // ignore storage quota
         }
@@ -119,17 +117,12 @@ export function FloatingWhatsApp({
         }
     }, [isOpen, messages, isTyping]);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
     const handleSendMessage = async (textToSend?: string, actionCode?: string) => {
         const text = (textToSend ?? inputMessage).trim();
         if (!text && !actionCode) return;
 
         setInputMessage('');
 
-        // If sending text from user, push user message bubble
         if (text) {
             const userMsg: ChatMessage = {
                 id: 'msg-u-' + Date.now(),
@@ -158,17 +151,16 @@ export function FloatingWhatsApp({
             });
 
             if (!res.ok) {
-                throw new Error('Gagal menghubungi bot');
+                throw new Error('Gagal menghubungi layanan pelanggan');
             }
 
             const data = await res.json();
             
-            // Artificial tiny delay for realistic conversational typing feel (350ms)
             setTimeout(() => {
                 const botMsg: ChatMessage = {
                     id: 'msg-b-' + Date.now(),
                     sender: 'bot',
-                    text: data.reply || 'Pesan diterima.',
+                    text: data.reply || 'Pesan Anda telah diterima.',
                     quickReplies: data.quick_replies,
                     timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
                 };
@@ -177,15 +169,15 @@ export function FloatingWhatsApp({
                 if (!isOpen) {
                     setHasUnread(true);
                 }
-            }, 350);
+            }, 300);
         } catch {
             setTimeout(() => {
                 const errorMsg: ChatMessage = {
                     id: 'msg-err-' + Date.now(),
                     sender: 'bot',
-                    text: '⚠️ Terjadi gangguan koneksi ke bot. Silakan periksa jaringan Anda atau coba beberapa saat lagi.',
+                    text: 'Terjadi kendala jaringan saat menghubungi layanan pelanggan. Silakan coba kembali beberapa saat lagi.',
                     quickReplies: [
-                        { label: '🔄 Coba Lagi', action: 'menu_main' },
+                        { label: 'Coba Lagi', action: 'menu_main' },
                     ],
                     timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
                 };
@@ -196,10 +188,10 @@ export function FloatingWhatsApp({
     };
 
     const handleClearChat = () => {
-        if (confirm('Bersihkan riwayat obrolan bot di browser Anda?')) {
+        if (confirm('Mulai ulang riwayat obrolan?')) {
             setMessages([initialGreeting]);
             try {
-                localStorage.removeItem('digipoint_inapp_chat_v1');
+                localStorage.removeItem('digipoint_inapp_chat_v2');
             } catch {
                 // ignore
             }
@@ -208,7 +200,7 @@ export function FloatingWhatsApp({
 
     const botUrl = `https://t.me/${cleanBot}?start=web_cs`;
     const waUrl = hasPhone
-        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Halo Admin DigiPoint, saya butuh bantuan terkait layanan.')}`
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Halo Tim DigiPoint, saya butuh bantuan terkait layanan.')}`
         : '';
 
     return (
@@ -220,37 +212,35 @@ export function FloatingWhatsApp({
                         isProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-[4.5rem] md:bottom-6'
                     }`}
                 >
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setIsOpen(true);
-                                setHasUnread(false);
-                            }}
-                            className="relative flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-surface border border-accent/40 shadow-lg hover:shadow-xl hover:border-accent text-text transition-all duration-200 cursor-pointer group"
-                            aria-label="Buka Chat Bantuan DigiPoint"
-                        >
-                            <div className="relative flex items-center justify-center w-6 h-6 rounded-full bg-accent/15 text-accent-text group-hover:scale-105 transition-transform">
-                                <Bot className="w-3.5 h-3.5" />
-                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent animate-ping" />
-                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />
-                            </div>
-                            <div className="flex flex-col text-left">
-                                <span className="text-xs font-bold leading-tight flex items-center gap-1">
-                                    Chat Bantuan
-                                    <span className="text-[10px] font-normal text-accent-text">24/7</span>
-                                </span>
-                                <span className="text-[9px] text-text-muted leading-none">
-                                    Otomatis Tanpa Antri
-                                </span>
-                            </div>
-                            {hasUnread && (
-                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center">
-                                    1
-                                </span>
-                            )}
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsOpen(true);
+                            setHasUnread(false);
+                        }}
+                        className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-surface border border-accent/40 shadow-lg hover:shadow-xl hover:border-accent text-text transition-all duration-200 cursor-pointer group"
+                        aria-label="Buka Layanan Pelanggan DigiPoint"
+                    >
+                        <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-accent/15 text-accent-text group-hover:scale-105 transition-transform">
+                            <Headphones className="w-4 h-4" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent animate-ping" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />
+                        </div>
+                        <div className="flex flex-col text-left">
+                            <span className="text-xs font-bold leading-tight flex items-center gap-1.5 text-text">
+                                Bantuan Pelanggan
+                                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                            </span>
+                            <span className="text-[10px] text-text-muted leading-none">
+                                Respon Instan
+                            </span>
+                        </div>
+                        {hasUnread && (
+                            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center">
+                                1
+                            </span>
+                        )}
+                    </button>
                 </div>
             )}
 
@@ -258,54 +248,43 @@ export function FloatingWhatsApp({
             {isOpen && (
                 <div className="fixed z-50 inset-x-2 bottom-2 sm:inset-auto sm:right-5 sm:bottom-6 sm:w-[390px] h-[560px] max-h-[92vh] flex flex-col bg-surface border border-border-strong rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
                     {/* Header */}
-                    <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface-2 border-b border-border select-none">
+                    <div className="flex items-center justify-between px-4 py-3 bg-surface-2 border-b border-border select-none">
                         <div className="flex items-center gap-2.5 min-w-0">
                             <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-accent/20 text-accent-text shrink-0">
-                                <Bot className="w-4 h-4" />
+                                <Headphones className="w-4 h-4" />
                                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent border-2 border-surface-2" />
                             </div>
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-bold text-text truncate">
-                                        DigiPoint Assistant
+                                        Layanan Pelanggan
                                     </span>
-                                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-accent/15 text-accent-text font-semibold shrink-0">
-                                        Bot 24/7
+                                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-text font-semibold shrink-0">
+                                        Siaga 24 Jam
                                     </span>
                                 </div>
                                 <p className="text-[10px] text-text-muted truncate">
-                                    Cek pesanan & klaim garansi instan
+                                    Pengecekan pesanan & klaim garansi instan
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-1">
-                            {/* Open in Telegram App shortcut */}
-                            <a
-                                href={botUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Lanjutkan di Aplikasi Telegram"
-                                className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors"
-                            >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-
                             {/* Clear conversation */}
                             <button
                                 type="button"
                                 onClick={handleClearChat}
-                                title="Reset Percakapan"
+                                title="Mulai Ulang Percakapan"
                                 className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* Close / Minimize */}
+                            {/* Close */}
                             <button
                                 type="button"
                                 onClick={() => setIsOpen(false)}
-                                title="Tutup Chat"
+                                title="Tutup"
                                 className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
@@ -314,11 +293,11 @@ export function FloatingWhatsApp({
                     </div>
 
                     {/* Messages Body */}
-                    <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-bg/50">
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs bg-bg/50">
                         <div className="text-center py-1">
-                            <span className="inline-flex items-center gap-1 text-[10px] text-text-muted bg-surface-2 px-2.5 py-0.5 rounded-full border border-border">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] text-text-muted bg-surface-2 px-3 py-1 rounded-full border border-border font-medium">
                                 <ShieldCheck className="w-3 h-3 text-accent-text" />
-                                Percakapan terenkripsi & dipantau admin
+                                Layanan Pelanggan DigiPoint &bull; Terhubung ke Tim Toko
                             </span>
                         </div>
 
@@ -330,7 +309,7 @@ export function FloatingWhatsApp({
                                 } space-y-1.5`}
                             >
                                 <div
-                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed text-xs break-words ${
+                                    className={`max-w-[85%] rounded-2xl px-4 py-3 leading-relaxed text-xs break-words ${
                                         msg.sender === 'user'
                                             ? 'bg-accent text-on-accent rounded-tr-sm shadow-sm font-medium'
                                             : 'bg-surface border border-border text-text rounded-tl-sm shadow-sm'
@@ -342,7 +321,7 @@ export function FloatingWhatsApp({
                                     />
                                 </div>
 
-                                {/* Quick Reply Pills */}
+                                {/* Quick Reply Pills without emojis */}
                                 {msg.sender === 'bot' && msg.quickReplies && msg.quickReplies.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5 pt-1 max-w-[95%]">
                                         {msg.quickReplies.map((qr, idx) => {
@@ -353,10 +332,10 @@ export function FloatingWhatsApp({
                                                         href={qr.url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface hover:bg-surface-hover border border-accent/40 text-accent-text transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-surface hover:bg-surface-hover border border-accent/40 text-accent-text transition-colors shadow-2xs"
                                                     >
-                                                        {qr.label}
-                                                        <ExternalLink className="w-2.5 h-2.5" />
+                                                        <span>{qr.label}</span>
+                                                        <ExternalLink className="w-3 h-3" />
                                                     </a>
                                                 );
                                             }
@@ -365,7 +344,7 @@ export function FloatingWhatsApp({
                                                     key={idx}
                                                     type="button"
                                                     onClick={() => handleSendMessage(undefined, qr.action)}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface hover:bg-surface-hover border border-border hover:border-accent text-text transition-colors cursor-pointer"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-surface hover:bg-surface-hover border border-border hover:border-accent text-text transition-all duration-150 cursor-pointer shadow-2xs active:scale-95"
                                                 >
                                                     {qr.label}
                                                 </button>
@@ -374,17 +353,17 @@ export function FloatingWhatsApp({
                                     </div>
                                 )}
 
-                                <span className="text-[9px] text-text-muted px-1">
+                                <span className="text-[9px] text-text-muted px-1.5">
                                     {msg.timestamp}
                                 </span>
                             </div>
                         ))}
 
-                        {/* Bot Typing Indicator */}
+                        {/* Typing Indicator without robotic emojis */}
                         {isTyping && (
-                            <div className="flex items-center gap-1.5 bg-surface border border-border text-text-muted px-3 py-2 rounded-2xl rounded-tl-sm w-fit text-[11px]">
+                            <div className="flex items-center gap-2 bg-surface border border-border text-text-muted px-3.5 py-2.5 rounded-2xl rounded-tl-sm w-fit text-[11px]">
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-text" />
-                                <span>DigiPoint Bot sedang mengetik...</span>
+                                <span>Menyiapkan informasi...</span>
                             </div>
                         )}
 
@@ -392,21 +371,21 @@ export function FloatingWhatsApp({
                     </div>
 
                     {/* Footer Input Bar */}
-                    <div className="p-2.5 bg-surface border-t border-border space-y-1.5">
+                    <div className="p-3 bg-surface border-t border-border space-y-2">
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 handleSendMessage();
                             }}
-                            className="flex items-center gap-1.5"
+                            className="flex items-center gap-2"
                         >
                             <input
                                 ref={inputRef}
                                 type="text"
                                 value={inputMessage}
                                 onChange={(e) => setInputMessage(e.target.value)}
-                                placeholder="Ketik pesan atau invoice (INV-...)..."
-                                className="flex-1 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs text-text placeholder:text-text-muted focus:outline-none focus:border-accent"
+                                placeholder="Tulis pesan atau nomor invoice..."
+                                className="flex-1 bg-surface-2 border border-border rounded-xl px-3.5 py-2 text-xs text-text placeholder:text-text-muted focus:outline-none focus:border-accent"
                             />
                             <button
                                 type="submit"
@@ -418,18 +397,18 @@ export function FloatingWhatsApp({
                             </button>
                         </form>
 
-                        {/* Fallback Channels Footer */}
-                        <div className="flex items-center justify-between text-[10px] text-text-muted px-1 pt-0.5">
-                            <span className="truncate">Respon instan 24 jam</span>
-                            <div className="flex items-center gap-2 shrink-0">
+                        {/* Discreet Secondary Channels */}
+                        <div className="flex items-center justify-between text-[10px] text-text-muted px-1">
+                            <span className="truncate">Layanan Pelanggan DigiPoint</span>
+                            <div className="flex items-center gap-3 shrink-0">
                                 {hasPhone && (
                                     <a
                                         href={waUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="hover:text-text flex items-center gap-1 transition-colors"
+                                        className="hover:text-text flex items-center gap-1 transition-colors font-medium"
                                     >
-                                        <MessageCircle className="w-3 h-3 text-accent-text" />
+                                        <PhoneCall className="w-3 h-3 text-accent-text" />
                                         <span>WhatsApp</span>
                                     </a>
                                 )}
@@ -437,10 +416,10 @@ export function FloatingWhatsApp({
                                     href={botUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="hover:text-text flex items-center gap-1 transition-colors"
+                                    className="hover:text-text flex items-center gap-1 transition-colors font-medium"
                                 >
-                                    <Bot className="w-3 h-3 text-accent-text" />
-                                    <span>Telegram App</span>
+                                    <ExternalLink className="w-3 h-3 text-accent-text" />
+                                    <span>Telegram</span>
                                 </a>
                             </div>
                         </div>

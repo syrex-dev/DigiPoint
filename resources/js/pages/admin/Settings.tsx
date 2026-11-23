@@ -68,6 +68,8 @@ interface SettingsProps {
         telegram_active?: boolean;
         telegram_has_token?: boolean;
         telegram_token_masked?: string;
+        telegram_admin_has_token?: boolean;
+        telegram_admin_token_masked?: string;
         telegram_chat_id?: string;
         telegram_bot_username?: string | null;
         chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
@@ -137,6 +139,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         store_favicon: File | null;
         remove_favicon: boolean;
         telegram_active: boolean;
+        telegram_admin_bot_token: string;
         telegram_bot_token: string;
         telegram_chat_id: string;
         telegram_bot_username: string;
@@ -169,6 +172,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         store_favicon: null,
         remove_favicon: false,
         telegram_active: Boolean(settings.telegram_active),
+        telegram_admin_bot_token: settings.telegram_admin_token_masked || '',
         telegram_bot_token: settings.telegram_token_masked || '',
         telegram_chat_id: settings.telegram_chat_id || '',
         telegram_bot_username: settings.telegram_bot_username || '',
@@ -191,6 +195,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     // Telegram Test & Detect state
     const [isTestingTelegram, setIsTestingTelegram] = useState(false);
     const [showToken, setShowToken] = useState(false);
+    const [showAdminToken, setShowAdminToken] = useState(false);
     const [isDetectingChatId, setIsDetectingChatId] = useState(false);
     const [detectedChats, setDetectedChats] = useState<Array<{ id: string; name: string; username?: string | null; type: string }>>([]);
     const [detectFeedback, setDetectFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -266,6 +271,10 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             chat_support_mode: generalData.chat_support_mode,
         };
 
+        if (generalData.telegram_admin_bot_token && !generalData.telegram_admin_bot_token.includes('•')) {
+            payload.telegram_admin_bot_token = generalData.telegram_admin_bot_token;
+        }
+
         if (generalData.telegram_bot_token && !generalData.telegram_bot_token.includes('•')) {
             payload.telegram_bot_token = generalData.telegram_bot_token;
         }
@@ -328,7 +337,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                     'X-CSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
-                    bot_token: generalData.telegram_bot_token,
+                    bot_token: generalData.telegram_admin_bot_token || generalData.telegram_bot_token,
                 }),
             });
 
@@ -375,7 +384,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                     'X-CSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
-                    bot_token: generalData.telegram_bot_token,
+                    bot_token: generalData.telegram_admin_bot_token || generalData.telegram_bot_token,
                     chat_id: generalData.telegram_chat_id,
                 }),
             });
@@ -1031,10 +1040,10 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                 <div>
                                     <h2 className="text-sm font-bold text-text flex items-center gap-2">
                                         <Bell className="w-4 h-4 text-accent-text" />
-                                        <span>Integrasi Notifikasi Bot Telegram</span>
+                                        <span>Bot Notifikasi Admin (@DigiPointAdmin_bot)</span>
                                     </h2>
                                     <p className="text-xs text-text-3 mt-0.5">
-                                        Terima notifikasi instan di Telegram saat ada pesanan masuk, konfirmasi pembayaran, atau stok menipis.
+                                        Bot internal khusus untuk mengirimkan notifikasi pesanan masuk, konfirmasi pembayaran, dan laporan kendala pembeli ke Chat ID Admin.
                                     </p>
                                 </div>
                                 <Switch
@@ -1046,36 +1055,36 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-text block">
-                                        Telegram Bot Token
+                                        Token Bot Admin (Internal Notifikasi)
                                     </label>
                                     <div className="relative">
                                         <input
-                                            type={showToken ? 'text' : 'password'}
-                                            value={generalData.telegram_bot_token}
-                                            onChange={(e) => setGeneralData({ ...generalData, telegram_bot_token: e.target.value })}
+                                            type={showAdminToken ? 'text' : 'password'}
+                                            value={generalData.telegram_admin_bot_token}
+                                            onChange={(e) => setGeneralData({ ...generalData, telegram_admin_bot_token: e.target.value })}
                                             className="w-full h-9 px-3 pr-10 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
-                                            placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+                                            placeholder="Contoh: 9126489458:AAEGArQ_DvoJs8aY7UNjheZZRJhdNwSLRYk"
                                         />
                                         <button
                                             type="button"
-                                            onClick={() => setShowToken(!showToken)}
+                                            onClick={() => setShowAdminToken(!showAdminToken)}
                                             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-3 hover:text-text cursor-pointer"
                                         >
-                                            {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                            {showAdminToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                         </button>
                                     </div>
-                                    <span className="text-[11px] text-text-3 block">Dapatkan token dengan membuat bot via @BotFather di Telegram.</span>
+                                    <span className="text-[11px] text-text-3 block">Dapatkan token bot admin dari @BotFather di Telegram. Bot ini tidak memerlukan webhook.</span>
                                 </div>
 
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between">
                                         <label className="text-xs font-semibold text-text block">
-                                            Telegram Chat ID
+                                            Telegram Chat ID Admin
                                         </label>
                                         <button
                                             type="button"
                                             onClick={handleDetectChatId}
-                                            disabled={isDetectingChatId || !generalData.telegram_bot_token}
+                                            disabled={isDetectingChatId || (!generalData.telegram_admin_bot_token && !generalData.telegram_bot_token)}
                                             className="text-xs text-accent-text font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                         >
                                             <RefreshCw className={`w-3.5 h-3.5 ${isDetectingChatId ? 'animate-spin' : ''}`} />
@@ -1133,7 +1142,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         variant="outline"
                                         size="sm"
                                         onClick={handleTestTelegram}
-                                        disabled={isTestingTelegram || !generalData.telegram_bot_token || !generalData.telegram_chat_id}
+                                        disabled={isTestingTelegram || (!generalData.telegram_admin_bot_token && !generalData.telegram_bot_token) || !generalData.telegram_chat_id}
                                         loading={isTestingTelegram}
                                         className="cursor-pointer"
                                     >
@@ -1159,10 +1168,10 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                 <div>
                                     <h2 className="text-sm font-bold text-text flex items-center gap-2">
                                         <Bot className="w-4 h-4 text-accent-text" />
-                                        <span>Layanan Bantuan Otomatis (Bot Customer Service) & Webhook</span>
+                                        <span>Bot Bantuan & CS Publik 24/7 (@DigiPointX_bot)</span>
                                     </h2>
                                     <p className="text-xs text-text-3 mt-0.5">
-                                        Saat webhook aktif, pembeli yang menghubungi bot via Telegram akan langsung dilayani otomatis 24/7 (cek pesanan, lapor kendala akun/garansi, dan panduan). Semua pesan pembeli otomatis diteruskan ke Telegram Admin & dicatat di menu Monitoring Bot.
+                                        Bot publik untuk melayani pembeli otomatis 24 jam di Telegram & terhubung ke Chatbot In-App web DigiPoint (cek pesanan, kendala, dan panduan).
                                     </p>
                                 </div>
                             </div>
@@ -1170,7 +1179,30 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-semibold text-text block">
-                                        Username Bot Telegram (Tanpa @)
+                                        Token Bot CS Publik (DigiPointX_bot)
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            type={showToken ? 'text' : 'password'}
+                                            value={generalData.telegram_bot_token}
+                                            onChange={(e) => setGeneralData({ ...generalData, telegram_bot_token: e.target.value })}
+                                            className="w-full h-9 px-3 pr-10 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
+                                            placeholder="Contoh: 9051163724:AAGjhlF6k6MkM4Sgw7QlMPUnkBUQBcUt7A0"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowToken(!showToken)}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-3 hover:text-text cursor-pointer"
+                                        >
+                                            {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                    <span className="text-[11px] text-text-3 block">Token bot publik dari @BotFather yang didaftarkan ke Webhook server.</span>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Username Bot CS Publik (Tanpa @)
                                     </label>
                                     <div className="flex items-center gap-2">
                                         <div className="relative flex-1">
@@ -1180,7 +1212,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                                 value={generalData.telegram_bot_username}
                                                 onChange={(e) => setGeneralData({ ...generalData, telegram_bot_username: e.target.value.replace(/^@/, '').trim() })}
                                                 className="w-full h-9 pl-7 pr-3 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
-                                                placeholder="DigiPointSupportBot"
+                                                placeholder="DigiPointX_bot"
                                             />
                                         </div>
                                         {generalData.telegram_bot_username && (
@@ -1195,7 +1227,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                             </a>
                                         )}
                                     </div>
-                                    <span className="text-[11px] text-text-3 block">Username bot Telegram Anda yang dibuat di @BotFather.</span>
+                                    <span className="text-[11px] text-text-3 block">Username bot publik Telegram Anda di @BotFather.</span>
                                 </div>
 
                                 <div className="space-y-1.5">

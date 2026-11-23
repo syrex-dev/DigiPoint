@@ -44,7 +44,7 @@ class InAppChatBotTest extends TestCase
             'ok' => true,
         ]);
         $json = $response->json();
-        $this->assertStringContainsString('Layanan Bantuan Otomatis', $json['reply']);
+        $this->assertStringContainsString('Layanan Pelanggan', $json['reply']);
         $this->assertNotEmpty($json['quick_replies']);
     }
 

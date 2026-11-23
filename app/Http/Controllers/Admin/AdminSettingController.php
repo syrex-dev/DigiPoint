@@ -34,8 +34,19 @@ class AdminSettingController extends Controller
             }
         }
 
+        $rawAdminToken = $setting->telegram_admin_bot_token;
+        $adminTokenMasked = '';
+        if ($rawAdminToken) {
+            $len = strlen($rawAdminToken);
+            if ($len > 10) {
+                $adminTokenMasked = substr($rawAdminToken, 0, 5) . str_repeat('•', max(10, $len - 9)) . substr($rawAdminToken, -4);
+            } else {
+                $adminTokenMasked = str_repeat('•', 16);
+            }
+        }
+
         $chatId = $setting->telegram_chat_id ?? (config('notify.telegram.chat_id') ?: '');
-        $telegramConfigured = $hasToken && ! empty($chatId);
+        $telegramConfigured = ($hasToken || ! empty($rawAdminToken)) && ! empty($chatId);
 
         return Inertia::render('admin/Settings', [
             'settings' => [
@@ -65,6 +76,8 @@ class AdminSettingController extends Controller
                 'telegram_active' => (bool) $setting->telegram_active,
                 'telegram_has_token' => $hasToken,
                 'telegram_token_masked' => $tokenMasked,
+                'telegram_admin_has_token' => ! empty($rawAdminToken),
+                'telegram_admin_token_masked' => $adminTokenMasked,
                 'telegram_chat_id' => $chatId,
                 'telegram_bot_username' => $setting->telegram_bot_username,
                 'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
@@ -114,6 +127,7 @@ class AdminSettingController extends Controller
             'social_links.threads' => ['nullable', 'string', 'max:255', fn ($a, $v, $f) => $this->validateSocialUrl($v, 'threads', $f)],
             'social_links.tiktok' => ['nullable', 'string', 'max:255', fn ($a, $v, $f) => $this->validateSocialUrl($v, 'tiktok', $f)],
             'telegram_active' => ['nullable', 'boolean'],
+            'telegram_admin_bot_token' => ['nullable', 'string', 'max:255'],
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
             'telegram_bot_username' => ['nullable', 'string', 'max:100'],
             'telegram_chat_id' => ['nullable', 'string', 'max:1000'],
@@ -167,17 +181,31 @@ class AdminSettingController extends Controller
             $updateData['telegram_bot_username'] = ! empty($cleanUsername) ? $cleanUsername : null;
         }
 
-        if (! empty($validated['telegram_bot_token']) && ! str_contains($validated['telegram_bot_token'], '•')) {
-            $updateData['telegram_bot_token'] = trim($validated['telegram_bot_token']);
+        if ($request->has('telegram_admin_bot_token')) {
+            $rawAdmin = trim($request->input('telegram_admin_bot_token', ''));
+            if (! empty($rawAdmin) && ! str_contains($rawAdmin, '•')) {
+                $updateData['telegram_admin_bot_token'] = $rawAdmin;
+            } elseif ($rawAdmin === '') {
+                $updateData['telegram_admin_bot_token'] = null;
+            }
+        }
 
-            // Auto-detect bot username via Telegram getMe
-            try {
-                $botCheck = \Illuminate\Support\Facades\Http::timeout(5)->get("https://api.telegram.org/bot{$updateData['telegram_bot_token']}/getMe")->json('result');
-                if (! empty($botCheck['username']) && empty($updateData['telegram_bot_username'])) {
-                    $updateData['telegram_bot_username'] = $botCheck['username'];
+        if ($request->has('telegram_bot_token')) {
+            $rawToken = trim($request->input('telegram_bot_token', ''));
+            if (! empty($rawToken) && ! str_contains($rawToken, '•')) {
+                $updateData['telegram_bot_token'] = $rawToken;
+
+                // Auto-detect bot username via Telegram getMe
+                try {
+                    $botCheck = \Illuminate\Support\Facades\Http::timeout(5)->get("https://api.telegram.org/bot{$updateData['telegram_bot_token']}/getMe")->json('result');
+                    if (! empty($botCheck['username']) && empty($updateData['telegram_bot_username'])) {
+                        $updateData['telegram_bot_username'] = $botCheck['username'];
+                    }
+                } catch (\Throwable) {
+                    // ignore
                 }
-            } catch (\Throwable) {
-                // ignore
+            } elseif ($rawToken === '') {
+                $updateData['telegram_bot_token'] = null;
             }
         }
 
@@ -319,7 +347,7 @@ class AdminSettingController extends Controller
 
         $token = (! empty($inputToken) && ! str_contains($inputToken, '•'))
             ? trim($inputToken)
-            : ($setting->telegram_bot_token ?: config('notify.telegram.bot_token'));
+            : ($setting->telegram_admin_bot_token ?: ($setting->telegram_bot_token ?: config('notify.telegram.bot_token')));
 
         $chatIdRaw = ! empty($inputChatId)
             ? trim($inputChatId)
@@ -394,7 +422,7 @@ class AdminSettingController extends Controller
         $inputToken = $request->input('bot_token');
         $token = (! empty($inputToken) && ! str_contains($inputToken, '•'))
             ? trim($inputToken)
-            : ($setting->telegram_bot_token ?: config('notify.telegram.bot_token'));
+            : ($setting->telegram_admin_bot_token ?: ($setting->telegram_bot_token ?: config('notify.telegram.bot_token')));
 
         if (empty($token)) {
             return response()->json([

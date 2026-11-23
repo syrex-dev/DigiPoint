@@ -654,9 +654,40 @@ class TelegramBotService
             $buttons[] = [['text' => '📦 Buka Pesanan #' . $feedback->invoice_code, 'url' => $orderUrl]];
         }
 
+        $setting = Setting::current();
+        $senderToken = ! empty($setting->telegram_admin_bot_token)
+            ? $setting->telegram_admin_bot_token
+            : $this->token;
+
         $chatIds = array_filter(array_map('trim', preg_split('/[\r\n,]+/', (string) $this->adminChatIdRaw)));
         foreach ($chatIds as $adminChatId) {
-            $this->sendMessage($adminChatId, $msg, ['inline_keyboard' => $buttons]);
+            $this->sendMessageWithToken($senderToken, $adminChatId, $msg, ['inline_keyboard' => $buttons]);
+        }
+    }
+
+    public function sendMessageWithToken(string $token, string|int $chatId, string $text, ?array $replyMarkup = null): bool
+    {
+        if (! $token) {
+            return false;
+        }
+
+        try {
+            $payload = [
+                'chat_id' => $chatId,
+                'text' => $text,
+                'parse_mode' => 'HTML',
+                'disable_web_page_preview' => true,
+            ];
+
+            if ($replyMarkup) {
+                $payload['reply_markup'] = json_encode($replyMarkup);
+            }
+
+            $res = Http::timeout(10)->post("https://api.telegram.org/bot{$token}/sendMessage", $payload);
+            return $res->successful() && $res->json('ok');
+        } catch (Throwable $e) {
+            Log::warning('[TelegramBot] sendMessageWithToken error: ' . $e->getMessage());
+            return false;
         }
     }
 
@@ -742,106 +773,106 @@ class TelegramBotService
             case 'menu_main':
                 return [
                     'ok' => true,
-                    'reply' => "👋 <b>Halo!</b> Selamat datang di <b>Layanan Bantuan Otomatis {$storeName}</b>.<br><br>Asisten bot ini aktif <b>24 jam non-stop</b> untuk mengecek pesanan, panduan kendala, dan mencatat klaim garansi secara instan tanpa perlu menunggu admin membalas manual.<br><br>Pilih menu bantuan di bawah:",
+                    'reply' => "<b>Selamat datang di Layanan Pelanggan {$storeName}</b><br><br>Kami siap membantu Anda untuk pengecekan pesanan, panduan kendala akun, dan klaim garansi secara langsung.<br><br>Silakan pilih menu bantuan di bawah atau ketik langsung pesan Anda:",
                     'quick_replies' => [
-                        ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
-                        ['label' => '⚠️ Lapor Kendala / Garansi', 'action' => 'menu_report_issue'],
-                        ['label' => '💡 Solusi Cepat & FAQ', 'action' => 'menu_faq'],
-                        ['label' => '💬 Kirim Masukan ke Admin', 'action' => 'menu_feedback'],
+                        ['label' => 'Cek Status Pesanan', 'action' => 'menu_check_order'],
+                        ['label' => 'Lapor Kendala & Garansi', 'action' => 'menu_report_issue'],
+                        ['label' => 'Panduan & FAQ', 'action' => 'menu_faq'],
+                        ['label' => 'Kirim Pesan ke Admin', 'action' => 'menu_feedback'],
                     ],
                 ];
 
             case 'menu_check_order':
                 return [
                     'ok' => true,
-                    'reply' => "🔍 <b>Pengecekan Status Pesanan Real-Time</b><br><br>Silakan ketik atau salin <b>Kode Invoice</b> pesanan Anda langsung di kolom chat ini.<br><br><b>Contoh:</b><br><code>INV-20261123-BWD92E</code><br><br><i>Bot akan langsung menampilkan status pembayaran, unit akun, dan link aktivasi pesanan Anda secara instan.</i>",
+                    'reply' => "<b>Pengecekan Status Pesanan</b><br><br>Silakan ketik atau salin <b>Nomor Invoice</b> pesanan Anda di kolom pesan.<br><br><b>Contoh:</b><br><code>INV-20261123-BWD92E</code><br><br><i>Sistem akan langsung menampilkan status pembayaran, link aktivasi, dan masa aktif pesanan Anda.</i>",
                     'quick_replies' => [
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'menu_report_issue':
                 return [
                     'ok' => true,
-                    'reply' => "⚠️ <b>Layanan Kendala & Klaim Garansi Otomatis</b><br><br>Pilih jenis kendala yang Anda alami untuk mendapatkan solusi cepat atau pembuatan tiket laporan:",
+                    'reply' => "<b>Pusat Bantuan & Klaim Garansi</b><br><br>Silakan pilih jenis kendala yang Anda alami untuk mendapatkan petunjuk penanganan atau pembuatan tiket laporan:",
                     'quick_replies' => [
-                        ['label' => '📺 Layar Penuh / Screen Limit', 'action' => 'issue_screen_limit'],
-                        ['label' => '🔑 Password / Salah Akun', 'action' => 'issue_wrong_pass'],
-                        ['label' => '🔗 Link Aktivasi / Undangan Bermasalah', 'action' => 'issue_invite_link'],
-                        ['label' => '⏱️ Verifikasi Pembayaran Belum Selesai', 'action' => 'issue_payment_verifying'],
-                        ['label' => '📝 Kendala Lainnya', 'action' => 'issue_other'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Layar Penuh / Batas Profil', 'action' => 'issue_screen_limit'],
+                        ['label' => 'Password / Kredensial Salah', 'action' => 'issue_wrong_pass'],
+                        ['label' => 'Link Aktivasi / Undangan', 'action' => 'issue_invite_link'],
+                        ['label' => 'Verifikasi Pembayaran QRIS', 'action' => 'issue_payment_verifying'],
+                        ['label' => 'Kendala Lainnya', 'action' => 'issue_other'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'issue_screen_limit':
                 return [
                     'ok' => true,
-                    'reply' => "📺 <b>Solusi Otomatis: Layar Penuh / Screen Limit</b><br><br>1. Layanan streaming terkadang mengalami delay pelepasan sesi perangkat penonton sebelumnya (2-5 menit).<br>2. Pastikan Anda hanya menonton pada 1 perangkat sesuai kapasitas paket sewa/beli.<br>3. Coba tutup aplikasi secara penuh (Force Close), lalu buka kembali.<br><br><i>Jika kendala tetap berlanjut, ketik di chat ini:</i><br><code>KENDALA [Kode Invoice] Layar penuh limit profil</code>",
+                    'reply' => "<b>Petunjuk: Layar Penuh / Batas Profil</b><br><br>1. Layanan streaming terkadang mengalami jeda pelepasan sesi perangkat penonton sebelumnya (2-5 menit).<br>2. Pastikan Anda hanya menonton pada 1 perangkat sesuai kapasitas paket sewa/beli.<br>3. Tutup aplikasi secara menyeluruh (Force Close), lalu buka kembali.<br><br><i>Jika kendala tetap berlanjut, ketik laporan Anda:</i><br><code>KENDALA [Nomor Invoice] Layar penuh limit profil</code>",
                     'quick_replies' => [
-                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
-                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Lapor Kendala Sekarang', 'action' => 'issue_other'],
+                        ['label' => 'Kembali ke Pilihan Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'issue_wrong_pass':
                 return [
                     'ok' => true,
-                    'reply' => "🔑 <b>Solusi Otomatis: Password / Akun Salah</b><br><br>1. Pastikan tidak ada spasi di awal atau akhir saat Copy-Paste email dan password.<br>2. Perhatikan huruf besar, huruf kecil, dan simbol.<br>3. Jika akun menggunakan PIN profil, masukkan nomor PIN yang sesuai pada invoice.<br><br><i>Jika setelah dicek password memang salah, ketik di chat ini:</i><br><code>KENDALA [Kode Invoice] Password salah tidak bisa masuk</code>",
+                    'reply' => "<b>Petunjuk: Password / Kredensial Salah</b><br><br>1. Pastikan tidak ada spasi di awal atau akhir saat menyalin email dan password.<br>2. Perhatikan huruf kapital, huruf kecil, dan simbol.<br>3. Jika profil menggunakan PIN, masukkan nomor PIN yang sesuai pada invoice.<br><br><i>Jika setelah dicek password tetap tidak dapat digunakan:</i><br><code>KENDALA [Nomor Invoice] Password salah tidak bisa masuk</code>",
                     'quick_replies' => [
-                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
-                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Lapor Kendala Sekarang', 'action' => 'issue_other'],
+                        ['label' => 'Kembali ke Pilihan Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'issue_invite_link':
                 return [
                     'ok' => true,
-                    'reply' => "🔗 <b>Solusi Otomatis: Link Aktivasi / Undangan Family</b><br><br>1. Buka link aktivasi dengan akun Google / email yang ingin diaktifkan.<br>2. <b>Aturan Google:</b> Akun Google hanya boleh berganti grup keluarga maksimal 1x dalam 12 bulan terakhir.<br>3. Negara akun Google Anda harus disetel ke region Indonesia.<br><br><i>Jika butuh undangan baru atau link expired, ketik:</i><br><code>KENDALA [Kode Invoice] Minta kirim ulang link undangan</code>",
+                    'reply' => "<b>Petunjuk: Link Aktivasi / Undangan Family</b><br><br>1. Buka link aktivasi dengan akun Google atau email yang ingin diaktifkan.<br>2. Aturan Google: Akun Google hanya boleh berganti grup keluarga maksimal 1x dalam 12 bulan terakhir.<br>3. Pastikan pengaturan wilayah akun Anda adalah Indonesia.<br><br><i>Jika link sudah kedaluwarsa atau butuh undangan baru:</i><br><code>KENDALA [Nomor Invoice] Minta kirim ulang link undangan</code>",
                     'quick_replies' => [
-                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
-                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Lapor Kendala Sekarang', 'action' => 'issue_other'],
+                        ['label' => 'Kembali ke Pilihan Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'issue_payment_verifying':
                 return [
                     'ok' => true,
-                    'reply' => "⏱️ <b>Informasi Verifikasi Pembayaran</b><br><br>• Pembayaran QRIS diverifikasi rata-rata dalam 1-5 menit oleh sistem.<br>• Pastikan nominal transfer Anda tepat sesuai 3 digit kode unik pada invoice.<br>• Anda dapat mengecek status pesanan kapan saja dengan mengetikkan kode invoice Anda di chat ini.",
+                    'reply' => "<b>Informasi Verifikasi Pembayaran</b><br><br>• Pembayaran QRIS diverifikasi rata-rata dalam 1-5 menit oleh sistem.<br>• Pastikan nominal transfer Anda tepat sesuai 3 digit kode unik pada invoice.<br>• Anda dapat mengecek status pesanan kapan saja dengan mengetik nomor invoice Anda.",
                     'quick_replies' => [
-                        ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Cek Status Pesanan', 'action' => 'menu_check_order'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'issue_other':
                 return [
                     'ok' => true,
-                    'reply' => "📝 <b>Lapor Kendala ke Sistem {$storeName}</b><br><br>Silakan ketik detail kendala Anda langsung di chat ini.<br><br><b>Format saran:</b><br><code>KENDALA [Kode Invoice] Detail kendala Anda...</code><br><br><i>Sistem akan otomatis membuat tiket kendala dan meneruskannya ke notifikasi admin untuk dipantau langsung.</i>",
+                    'reply' => "<b>Lapor Kendala Layanan {$storeName}</b><br><br>Silakan ketik detail kendala yang Anda alami langsung di kolom pesan.<br><br><b>Format yang disarankan:</b><br><code>KENDALA [Nomor Invoice] Detail kendala Anda...</code><br><br><i>Laporan Anda akan otomatis dicatat ke tiket bantuan dan diteruskan langsung ke admin toko.</i>",
                     'quick_replies' => [
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'menu_faq':
                 return [
                     'ok' => true,
-                    'reply' => "💡 <b>Panduan & Pertanyaan Umum (FAQ)</b><br><br><b>Q: Berapa lama akun langsung dikirim?</b><br>A: Akun tipe stok instan dikirim otomatis dalam beberapa detik setelah status LUNAS. Untuk tipe link/manual dikirim dalam 5-15 menit.<br><br><b>Q: Apakah ada garansi jika akun bermasalah?</b><br>A: Ya, semua produk digital di {$storeName} bergaransi penuh selama masa sewa / durasi langganan aktif.<br><br><b>Q: Bagaimana cara cek akun saya?</b><br>A: Buka invoice pesanan Anda di website atau ketikkan kode invoice di chat ini.",
+                    'reply' => "<b>Panduan & Pertanyaan Umum (FAQ)</b><br><br><b>Berapa lama akun langsung dikirim?</b><br>Akun tipe stok instan dikirim otomatis dalam beberapa detik setelah status LUNAS. Untuk tipe link/undangan dikirim dalam 5-15 menit.<br><br><b>Apakah ada garansi jika akun bermasalah?</b><br>Ya, seluruh produk digital di {$storeName} bergaransi penuh selama masa sewa atau durasi langganan aktif.<br><br><b>Bagaimana cara cek akun saya?</b><br>Buka invoice pesanan Anda di website atau ketikkan nomor invoice di chat ini.",
                     'quick_replies' => [
-                        ['label' => '🔍 Cek Pesanan Saya', 'action' => 'menu_check_order'],
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Cek Pesanan Saya', 'action' => 'menu_check_order'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
             case 'menu_feedback':
                 return [
                     'ok' => true,
-                    'reply' => "💬 <b>Kirim Masukan ke Admin</b><br><br>Tuliskan kritik, saran, permohonan produk baru, atau masukan Anda langsung di chat ini.<br><br>Pesan Anda akan otomatis direkam dan langsung diteruskan ke pantauan admin {$storeName}.",
+                    'reply' => "<b>Kirim Pesan atau Masukan ke Admin</b><br><br>Tuliskan kritik, saran, permohonan produk baru, atau masukan Anda langsung di chat ini.<br><br>Pesan Anda akan otomatis direkam dan diteruskan ke admin {$storeName}.",
                     'quick_replies' => [
-                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                        ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                     ],
                 ];
 
@@ -858,21 +889,21 @@ class TelegramBotService
         if (! $order) {
             return [
                 'ok' => true,
-                'reply' => "🔍 <b>Pesanan Tidak Ditemukan</b><br><br>Kode invoice <code>{$invoiceCode}</code> tidak terdaftar di sistem.<br><br>Pastikan kode invoice yang Anda masukkan tepat (contoh: <code>INV-20261123-BWD92E</code>).",
+                'reply' => "<b>Pesanan Tidak Ditemukan</b><br><br>Nomor invoice <code>{$invoiceCode}</code> tidak terdaftar di sistem.<br><br>Pastikan nomor invoice yang Anda masukkan tepat (contoh: <code>INV-20261123-BWD92E</code>).",
                 'quick_replies' => [
-                    ['label' => '🔄 Coba Cek Lagi', 'action' => 'menu_check_order'],
-                    ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ['label' => 'Coba Cek Lagi', 'action' => 'menu_check_order'],
+                    ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
                 ],
             ];
         }
 
         $statusValue = $order->status instanceof \App\Enums\OrderStatus ? $order->status->value : (string) $order->status;
         $statusLabel = match ($statusValue) {
-            'PENDING' => '⏳ Menunggu Pembayaran',
-            'VERIFYING' => '🔄 Sedang Diverifikasi Sistem/Admin',
-            'PAID' => '✅ Lunas (Aktif)',
-            'EXPIRED' => '⌛ Kedaluwarsa',
-            'CANCELLED' => '❌ Dibatalkan',
+            'PENDING' => 'Menunggu Pembayaran',
+            'VERIFYING' => 'Sedang Diverifikasi',
+            'PAID' => 'Lunas (Aktif)',
+            'EXPIRED' => 'Kedaluwarsa',
+            'CANCELLED' => 'Dibatalkan',
             default => $statusValue,
         };
 
@@ -880,32 +911,32 @@ class TelegramBotService
         $productName = $order->product?->name ?? 'Produk Digital';
         $variantName = $order->variant?->name ?? '-';
 
-        $reply = "📦 <b>Rincian Pesanan #{$order->invoice_code}</b><br><br>"
-            . "• <b>Layanan:</b> {$productName}<br>"
-            . "• <b>Paket:</b> {$variantName}<br>"
-            . "• <b>Total:</b> {$totalFormatted}<br>"
-            . "• <b>Status:</b> <b>{$statusLabel}</b><br>";
+        $reply = "<b>Rincian Pesanan #{$order->invoice_code}</b><br><br>"
+            . "• Layanan: {$productName}<br>"
+            . "• Paket: {$variantName}<br>"
+            . "• Total: {$totalFormatted}<br>"
+            . "• Status: <b>{$statusLabel}</b><br>";
 
         if ($statusValue === 'PAID') {
             if (! empty($order->delivery_link)) {
-                $reply .= "<br>🔗 <b>Link Aktivasi / Undangan Anda:</b><br>"
+                $reply .= "<br><b>Link Aktivasi / Undangan:</b><br>"
                     . "<code>{$order->delivery_link}</code><br>";
             }
             if (! empty($order->delivery_message)) {
-                $reply .= "<br>📝 <b>Catatan Pengiriman Seller:</b><br>"
+                $reply .= "<br><b>Catatan Pengiriman Seller:</b><br>"
                     . "<i>{$order->delivery_message}</i><br>";
             }
             if ($order->access_expires_at) {
                 $expiresFormatted = $order->access_expires_at->format('d M Y, H:i') . ' WIB';
-                $reply .= "• <b>Masa Aktif Sampai:</b> {$expiresFormatted}<br>";
+                $reply .= "• Masa Aktif Sampai: {$expiresFormatted}<br>";
             }
         } elseif ($statusValue === 'VERIFYING') {
-            $reply .= "<br>ℹ️ <i>Bukti pembayaran Anda sudah masuk dan berada dalam antrean verifikasi prioritas.</i><br>";
+            $reply .= "<br><i>Bukti pembayaran Anda sudah masuk dan berada dalam antrean prioritas verifikasi.</i><br>";
         } elseif ($statusValue === 'PENDING') {
-            $reply .= "<br>ℹ️ <i>Segera selesaikan transfer QRIS sesuai nominal tepat di atas sebelum batas waktu habis.</i><br>";
+            $reply .= "<br><i>Segera selesaikan transfer QRIS sesuai nominal tepat pada invoice sebelum batas waktu pembayaran habis.</i><br>";
         }
 
-        $reply .= "<br>📄 <b>Halaman Invoice:</b><br><a href='{$invoiceUrl}' target='_blank' class='underline text-accent-text font-semibold'>{$invoiceUrl}</a>";
+        $reply .= "<br><b>Halaman Invoice:</b><br><a href='{$invoiceUrl}' target='_blank' class='underline text-accent-text font-semibold'>{$invoiceUrl}</a>";
 
         // Save BotFeedback
         BotFeedback::create([
@@ -929,9 +960,9 @@ class TelegramBotService
                 'invoice_url' => $invoiceUrl,
             ],
             'quick_replies' => [
-                ['label' => '📄 Buka Invoice di Tab Baru', 'url' => $invoiceUrl],
-                ['label' => '⚠️ Lapor Kendala Pesanan Ini', 'action' => 'issue_other'],
-                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                ['label' => 'Buka Invoice di Tab Baru', 'url' => $invoiceUrl],
+                ['label' => 'Lapor Kendala Pesanan Ini', 'action' => 'issue_other'],
+                ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
             ],
         ];
     }
@@ -962,14 +993,13 @@ class TelegramBotService
 
         $ticketCode = "TKT-" . str_pad((string) $feedback->id, 5, '0', STR_PAD_LEFT);
 
-        $reply = "✅ <b>Laporan Kendala Anda Berhasil Dicatat!</b><br><br>"
-            . "• <b>Nomor Tiket:</b> <code>#{$ticketCode}</code><br>"
-            . ($invoiceCode ? "• <b>Invoice:</b> <code>{$invoiceCode}</code><br>" : "")
-            . "• <b>Waktu:</b> " . now()->format('d M Y, H:i') . " WIB<br><br>"
-            . "🤖 <b>Penanganan Sistem:</b><br>"
-            . "Laporan kendala Anda telah disimpan ke sistem dan <b>otomatis diteruskan ke notifikasi admin untuk dipantau secara langsung</b>.<br><br>"
-            . "Jika kendala terkait akun streaming (garansi), admin dapat langsung memproses pergantian akun melalui panel kontrol berdasarkan nomor tiket ini.<br><br>"
-            . "<i>Terima kasih atas laporan Anda. Tim DigiPoint berkomitmen menjaga kepuasan Anda!</i>";
+        $reply = "<b>Laporan Kendala Anda Berhasil Dicatat</b><br><br>"
+            . "• Nomor Tiket: <code>#{$ticketCode}</code><br>"
+            . ($invoiceCode ? "• Nomor Invoice: <code>{$invoiceCode}</code><br>" : "")
+            . "• Waktu Laporan: " . now()->format('d M Y, H:i') . " WIB<br><br>"
+            . "<b>Tindak Lanjut Admin:</b><br>"
+            . "Laporan Anda telah disimpan ke sistem dan diteruskan secara langsung ke tim admin toko untuk penanganan klaim garansi.<br><br>"
+            . "<i>Terima kasih atas laporan Anda. Tim kami akan segera menindaklanjuti.</i>";
 
         // Dispatch alert to Admin Telegram Chat
         $this->notifyAdminOfBuyerFeedback($feedback, $order);
@@ -982,8 +1012,8 @@ class TelegramBotService
                 'code' => $ticketCode,
             ],
             'quick_replies' => [
-                ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
-                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                ['label' => 'Cek Status Pesanan', 'action' => 'menu_check_order'],
+                ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
             ],
         ];
     }
@@ -1000,9 +1030,9 @@ class TelegramBotService
             'status' => 'AUTO_RESOLVED',
         ]);
 
-        $reply = "💬 <b>Terima kasih atas pesan dan masukan Anda!</b><br><br>"
-            . "Pesan Anda telah berhasil dicatat oleh Bot DigiPoint dan <b>otomatis diteruskan ke pantauan admin</b>.<br><br>"
-            . "Untuk melihat opsi bantuan lainnya, silakan pilih menu di bawah:";
+        $reply = "<b>Terima kasih atas pesan dan masukan Anda</b><br><br>"
+            . "Pesan Anda telah berhasil dicatat dan diteruskan ke tim admin DigiPoint.<br><br>"
+            . "Untuk bantuan lainnya, silakan pilih menu di bawah:";
 
         // Dispatch alert to Admin Telegram Chat
         $this->notifyAdminOfBuyerFeedback($feedback, null);
@@ -1011,9 +1041,9 @@ class TelegramBotService
             'ok' => true,
             'reply' => $reply,
             'quick_replies' => [
-                ['label' => '🔍 Cek Pesanan', 'action' => 'menu_check_order'],
-                ['label' => '⚠️ Lapor Kendala', 'action' => 'menu_report_issue'],
-                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                ['label' => 'Cek Pesanan', 'action' => 'menu_check_order'],
+                ['label' => 'Lapor Kendala', 'action' => 'menu_report_issue'],
+                ['label' => 'Kembali ke Menu Utama', 'action' => 'menu_main'],
             ],
         ];
     }

@@ -29,6 +29,7 @@ class Setting extends Model
         'custom_request_enabled',
         'social_links',
         'telegram_active',
+        'telegram_admin_bot_token',
         'telegram_bot_token',
         'telegram_bot_username',
         'telegram_chat_id',
@@ -45,6 +46,7 @@ class Setting extends Model
             'stats_min_orders' => 'integer',
             'social_links' => 'array',
             'telegram_active' => 'boolean',
+            'telegram_admin_bot_token' => 'encrypted',
             'telegram_bot_token' => 'encrypted',
         ];
     }

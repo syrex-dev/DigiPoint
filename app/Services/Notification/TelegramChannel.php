@@ -13,15 +13,17 @@ class TelegramChannel implements NotificationChannel
     {
         $setting = Setting::current();
 
-        $token = ! empty($setting->telegram_bot_token)
-            ? $setting->telegram_bot_token
-            : config('notify.telegram.bot_token');
+        $token = ! empty($setting->telegram_admin_bot_token)
+            ? $setting->telegram_admin_bot_token
+            : (! empty($setting->telegram_bot_token)
+                ? $setting->telegram_bot_token
+                : config('notify.telegram.bot_token'));
 
         $chatIdRaw = ! empty($setting->telegram_chat_id)
             ? $setting->telegram_chat_id
             : config('notify.telegram.chat_id');
 
-        $hasDbConfig = ! empty($setting->telegram_bot_token);
+        $hasDbConfig = ! empty($setting->telegram_admin_bot_token) || ! empty($setting->telegram_bot_token);
         if ($hasDbConfig && ! $setting->telegram_active) {
             Log::info('Telegram notification skipped: Telegram integration is deactivated in admin settings.');
             return;
