@@ -74,7 +74,7 @@ export type FulfillmentStatus = 'AWAITING_ACTION' | 'INVITE_SENT' | 'ACTIVE' | '
 export interface BuyerFieldDefinition {
     key: string;
     label: string;
-    type: 'text' | 'email' | 'tel' | 'url';
+    type: 'text' | 'password' | 'email' | 'tel' | 'url' | 'textarea' | 'select';
     required: boolean;
     placeholder?: string;
     help_text?: string;

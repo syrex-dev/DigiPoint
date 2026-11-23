@@ -87,6 +87,7 @@ class AdminOrderController extends Controller
                 'duration_hours' => $order->variant?->duration_hours,
                 'customer_phone' => $order->customer_phone,
                 'customer_note' => $order->customer_note,
+                'buyer_inputs' => $order->buyer_inputs,
                 'payment_method_label' => $order->payment_method_label,
                 'base_price' => $order->base_price,
                 'unique_code' => $order->unique_code,

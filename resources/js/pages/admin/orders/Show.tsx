@@ -64,6 +64,7 @@ interface OrderDetail {
     paid_at?: string | null;
     quota_date?: string | null;
     created_at: string;
+    buyer_inputs?: Record<string, string> | null;
     account?: AccountUnit | null;
     events: OrderEvent[];
 }
@@ -89,6 +90,7 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
 
     // Credential visibility toggle
     const [showPassword, setShowPassword] = useState(false);
+    const [showBuyerSecrets, setShowBuyerSecrets] = useState<Record<string, boolean>>({});
     const [copiedField, setCopiedField] = useState<string | null>(null);
 
     // Loading states
@@ -488,6 +490,61 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Buyer Custom Inputs Card (e.g. Email & Password for variant login) */}
+                        {order.buyer_inputs && Object.keys(order.buyer_inputs).length > 0 && (
+                            <div className="bg-surface border border-border rounded-md p-4 space-y-4">
+                                <div className="flex items-center justify-between border-b border-border pb-2">
+                                    <h2 className="text-xs font-bold uppercase tracking-wider text-text-2 flex items-center gap-2">
+                                        <Key className="w-3.5 h-3.5 text-accent-text" />
+                                        <span>Data Tambahan Pembeli (Login / Akun Pesanan)</span>
+                                    </h2>
+                                    <span className="text-[11px] text-text-muted">Kredensial pembeli untuk fulfillment varian</span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                    {Object.entries(order.buyer_inputs).map(([key, val]) => {
+                                        const isSecret = key.toLowerCase().includes('pass') || key.toLowerCase().includes('sandi') || key.toLowerCase().includes('pin');
+                                        const isVisible = Boolean(showBuyerSecrets[key]);
+
+                                        return (
+                                            <div key={key} className="bg-surface-2 p-3 rounded-lg border border-border space-y-1.5">
+                                                <div className="flex items-center justify-between text-text-2">
+                                                    <span className="font-semibold capitalize text-[11px]">{key.replace('_', ' ')}</span>
+                                                    {isSecret && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowBuyerSecrets((prev) => ({ ...prev, [key]: !prev[key] }))}
+                                                            className="text-text-muted hover:text-text p-0.5 rounded transition-colors text-[11px] flex items-center gap-1 cursor-pointer"
+                                                        >
+                                                            {isVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                                            <span>{isVisible ? 'Tutup' : 'Lihat'}</span>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono text-sm text-text font-bold select-all break-all">
+                                                        {isSecret && !isVisible ? '••••••••••••' : String(val)}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCopy(String(val), `buyer_${key}`)}
+                                                        className="p-1 rounded text-text-2 hover:text-text hover:bg-surface-hover shrink-0 cursor-pointer"
+                                                        title="Salin nilai"
+                                                    >
+                                                        {copiedField === `buyer_${key}` ? (
+                                                            <Check className="w-3.5 h-3.5 text-accent-text" />
+                                                        ) : (
+                                                            <Copy className="w-3.5 h-3.5" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Payment Breakdown Card */}
                         <div className="bg-surface border border-border rounded-md p-4 space-y-4">

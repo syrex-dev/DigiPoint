@@ -72,18 +72,24 @@ class DeliveryTypeStockTest extends TestCase
         ]);
     }
 
-    public function test_buyer_fields_schema_rejects_password_labels(): void
+    public function test_buyer_fields_schema_allows_password_fields(): void
     {
-        $this->expectException(ValidationException::class);
-
         BuyerFieldsSchema::validateDefinition([
             [
-                'key' => 'password',
+                'key' => 'account_password',
                 'label' => 'Kata Sandi Akun',
+                'type' => 'password',
+                'required' => true,
+            ],
+            [
+                'key' => 'password',
+                'label' => 'Password Akun Pembeli',
                 'type' => 'text',
                 'required' => true,
             ],
         ]);
+
+        $this->assertTrue(true);
     }
 
     public function test_buyer_fields_schema_validates_type_limits_and_domains(): void

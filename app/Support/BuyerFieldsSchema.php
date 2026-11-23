@@ -10,18 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class BuyerFieldsSchema
 {
-    public const ALLOWED_TYPES = ['email', 'text', 'url', 'textarea', 'select'];
-
-    public const FORBIDDEN_PASSWORD_WORDS = [
-        'password',
-        'kata sandi',
-        'katasandi',
-        'pin',
-        'sandi',
-        'pass',
-        'secret',
-        'rahasia',
-    ];
+    public const ALLOWED_TYPES = ['email', 'text', 'password', 'tel', 'url', 'textarea', 'select'];
 
     /**
      * Validate the schema definition configured by admin for a variant.
@@ -61,17 +50,6 @@ class BuyerFieldsSchema
                 throw ValidationException::withMessages([
                     "buyer_fields.{$index}.label" => 'Label kolom wajib diisi dan maksimal 60 karakter.',
                 ]);
-            }
-
-            // Reject any field that asks for passwords or sensitive secret credentials
-            $lowerLabel = mb_strtolower($label);
-            $lowerKey = mb_strtolower($key);
-            foreach (self::FORBIDDEN_PASSWORD_WORDS as $forbidden) {
-                if (str_contains($lowerLabel, $forbidden) || str_contains($lowerKey, $forbidden)) {
-                    throw ValidationException::withMessages([
-                        "buyer_fields.{$index}.label" => "Kolom dilarang meminta kata sandi atau data rahasia pembeli (terdeteksi kata '{$forbidden}').",
-                    ]);
-                }
             }
 
             if (! in_array($type, self::ALLOWED_TYPES, true)) {
@@ -153,6 +131,16 @@ class BuyerFieldsSchema
                 case 'textarea':
                     $fieldRules[] = 'string';
                     $fieldRules[] = 'max:1000';
+                    break;
+
+                case 'password':
+                    $fieldRules[] = 'string';
+                    $fieldRules[] = 'max:255';
+                    break;
+
+                case 'tel':
+                    $fieldRules[] = 'string';
+                    $fieldRules[] = 'max:50';
                     break;
 
                 case 'select':

@@ -166,7 +166,7 @@ Setiap **varian** punya satu **jenis pengiriman** yang menentukan arti stok, dat
 | **Manual** | `MANUAL` | Top up, jasa, aktivasi lewat admin, produk custom | Tak terbatas (opsional batas antrean) | Kolom kustom (maks 5) + WhatsApp | Admin memproses lalu mengisi pesan hasil | Status + pesan dari admin |
 
 **Aturan:**
-1. **Kolom data pembeli** (`buyer_fields`, per varian, maks 5): tipe `email` (opsional batasi domain, mis. `gmail.com`), `text`, `url` (hanya `https`), `textarea`, dan `select`. Dilarang meminta kata sandi akun pembeli. Validasi di server, dan nilai selalu ditampilkan dengan escape.
+1. **Kolom data pembeli** (`buyer_fields`, per varian, maks 5): tipe `email` (opsional batasi domain, mis. `gmail.com`), `text`, `password`, `tel`, `url` (hanya `https`), `textarea`, dan `select`. Diperbolehkan meminta kata sandi/kredensial akun pembeli jika varian membutuhkan login langsung untuk pemenuhan/fulfillment (misalnya aktivasi atau upgrade akun pribadi). Validasi di server, dan nilai selalu ditampilkan dengan escape serta masking sensor keamanan.
 2. **Email undangan:** pembeli boleh mengubahnya selama undangan **belum dikirim**. Satu email tidak boleh punya dua pesanan aktif untuk varian yang sama.
 3. **Slot undangan:** kapasitas host (mis. 5) dikurangi pesanan aktif. Slot dipesan saat checkout, dilepas saat `EXPIRED` atau `CANCELLED`, dan **tetap terpakai sampai admin menandai anggota sudah dikeluarkan** dari paket (karena kursi aslinya masih terisi).
 4. **Status pemenuhan** (`fulfillment_status`) terpisah dari status bayar. `STOCK`: `DELIVERED`. `INVITE`: `AWAITING_ACTION`, `INVITE_SENT`, `ACTIVE`, `ENDED`. `MANUAL`: `AWAITING_ACTION`, `DONE`.

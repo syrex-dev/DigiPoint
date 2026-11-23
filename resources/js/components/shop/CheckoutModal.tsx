@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { X, Check, QrCode, Building2, Wallet, AlertCircle, ShieldCheck, ArrowRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Check, QrCode, Building2, Wallet, AlertCircle, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { formatRupiah } from '@/lib/format';
 import { PaymentMethodItem, ProductDetail, ProductVariantData } from '@/types/shop';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     serverErrors,
 }) => {
     const modalRef = useRef<HTMLDivElement>(null);
+    const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
 
     // Close on Escape key
     useEffect(() => {
@@ -228,6 +229,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             {variant.buyer_fields.map((field) => {
                                 const val = buyerInputs[field.key] || '';
                                 const err = serverErrors[`buyer_inputs.${field.key}`];
+                                const isPassword = field.type === 'password';
+                                const isVisible = Boolean(showPasswords[field.key]);
+
                                 return (
                                     <div key={field.key} className="space-y-1">
                                         <label className="text-xs font-semibold text-text flex items-center justify-between">
@@ -235,14 +239,47 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                                 {field.label} {field.required && <span className="text-danger">*</span>}
                                             </span>
                                         </label>
-                                        <Input
-                                            type={field.type || 'text'}
-                                            value={val}
-                                            onChange={(e) => onBuyerInputChange?.(field.key, e.target.value)}
-                                            placeholder={field.placeholder || ''}
-                                            hasError={Boolean(err)}
-                                            className="h-10 text-xs sm:text-sm font-sans"
-                                        />
+                                        {field.type === 'textarea' ? (
+                                            <textarea
+                                                value={val}
+                                                onChange={(e) => onBuyerInputChange?.(field.key, e.target.value)}
+                                                placeholder={field.placeholder || ''}
+                                                rows={2}
+                                                className={`w-full p-2.5 text-xs bg-surface border ${err ? 'border-danger' : 'border-border'} rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:border-accent resize-none transition-colors`}
+                                            />
+                                        ) : isPassword ? (
+                                            <div className="relative">
+                                                <Input
+                                                    type={isVisible ? 'text' : 'password'}
+                                                    value={val}
+                                                    onChange={(e) => onBuyerInputChange?.(field.key, e.target.value)}
+                                                    placeholder={field.placeholder || ''}
+                                                    hasError={Boolean(err)}
+                                                    className="h-10 text-xs sm:text-sm font-sans pr-10"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowPasswords((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
+                                                    aria-label={isVisible ? 'Sembunyikan password' : 'Lihat password'}
+                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text focus:outline-none transition-colors"
+                                                >
+                                                    {isVisible ? (
+                                                        <EyeOff className="w-4 h-4" />
+                                                    ) : (
+                                                        <Eye className="w-4 h-4" />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <Input
+                                                type={field.type || 'text'}
+                                                value={val}
+                                                onChange={(e) => onBuyerInputChange?.(field.key, e.target.value)}
+                                                placeholder={field.placeholder || ''}
+                                                hasError={Boolean(err)}
+                                                className="h-10 text-xs sm:text-sm font-sans"
+                                            />
+                                        )}
                                         {err && <p className="text-[11px] text-danger">{err}</p>}
                                         {field.help_text && <p className="text-[10px] text-text-muted">{field.help_text}</p>}
                                     </div>

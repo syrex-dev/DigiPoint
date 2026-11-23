@@ -1,5 +1,5 @@
-import React from 'react';
-import { KeyRound, Mail, Sparkles, Clock, CheckCircle2, Info } from 'lucide-react';
+import React, { useState } from 'react';
+import { KeyRound, Mail, Sparkles, Clock, CheckCircle2, Info, Eye, EyeOff } from 'lucide-react';
 import { CredentialBox } from '@/components/shop/CredentialBox';
 import { OrderInvoiceData } from '@/types/shop';
 
@@ -11,6 +11,7 @@ interface DeliveryPanelProps {
 export function DeliveryPanel({ order, isAuthorized }: DeliveryPanelProps) {
     const deliveryType = order.delivery_type || 'STOCK';
     const isPaid = order.status === 'PAID';
+    const [revealedBuyerKeys, setRevealedBuyerKeys] = useState<Record<string, boolean>>({});
 
     if (deliveryType === 'STOCK') {
         return (
@@ -53,15 +54,37 @@ export function DeliveryPanel({ order, isAuthorized }: DeliveryPanelProps) {
 
                 {/* Buyer Inputs Summary if any */}
                 {order.buyer_inputs && Object.keys(order.buyer_inputs).length > 0 && (
-                    <div className="bg-surface border border-border rounded-lg p-3 text-xs space-y-1.5">
-                        <span className="text-text-muted font-medium text-[11px]">Data Pemesan:</span>
+                    <div className="bg-surface border border-border rounded-lg p-3 text-xs space-y-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-text-muted font-medium text-[11px]">Data Pemesan:</span>
+                            <span className="text-[10px] text-text-muted">Kredensial / info untuk pesanan ini</span>
+                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {Object.entries(order.buyer_inputs).map(([k, v]) => (
-                                <div key={k} className="flex items-center justify-between bg-surface-2 px-2.5 py-1.5 rounded border border-border">
-                                    <span className="text-text-muted capitalize">{k.replace('_', ' ')}:</span>
-                                    <span className="font-mono text-text font-semibold">{v}</span>
-                                </div>
-                            ))}
+                            {Object.entries(order.buyer_inputs).map(([k, v]) => {
+                                const isSecret = k.toLowerCase().includes('pass') || k.toLowerCase().includes('sandi') || k.toLowerCase().includes('pin');
+                                const isVisible = Boolean(revealedBuyerKeys[k]);
+
+                                return (
+                                    <div key={k} className="flex items-center justify-between bg-surface-2 px-2.5 py-1.5 rounded border border-border gap-2">
+                                        <span className="text-text-muted capitalize text-[11px] shrink-0">{k.replace('_', ' ')}:</span>
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                            <span className="font-mono text-text font-semibold truncate text-[11px]">
+                                                {isSecret && !isVisible ? '••••••••' : v}
+                                            </span>
+                                            {isSecret && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRevealedBuyerKeys((prev) => ({ ...prev, [k]: !prev[k] }))}
+                                                    aria-label={isVisible ? 'Sembunyikan' : 'Lihat'}
+                                                    className="p-0.5 text-text-muted hover:text-text transition-colors shrink-0 cursor-pointer"
+                                                >
+                                                    {isVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 )}

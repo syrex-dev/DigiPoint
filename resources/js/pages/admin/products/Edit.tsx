@@ -41,7 +41,7 @@ interface VariantItem {
     buyer_fields?: Array<{
         key: string;
         label: string;
-        type: 'text' | 'email' | 'tel' | 'url';
+        type: 'text' | 'password' | 'email' | 'tel' | 'url' | 'textarea' | 'select';
         required: boolean;
         placeholder?: string;
     }> | null;
@@ -134,7 +134,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
         buyer_fields: Array<{
             key: string;
             label: string;
-            type: 'text' | 'email' | 'tel' | 'url';
+            type: 'text' | 'password' | 'email' | 'tel' | 'url' | 'textarea' | 'select';
             required: boolean;
             placeholder?: string;
         }>;
@@ -1279,7 +1279,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                                             updated[idx].key = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24);
                                                             setVariantForm({ ...variantForm, buyer_fields: updated });
                                                         }}
-                                                        placeholder="Label (Contoh: ID Akun)"
+                                                        placeholder="Label (Contoh: Email Akun, Password Akun)"
                                                         className="flex-1 h-7 px-2 text-[11px] bg-surface-2 border border-border rounded text-text"
                                                     />
                                                     <InAppSelect
@@ -1291,6 +1291,7 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                                         }}
                                                         options={[
                                                             { value: 'text', label: 'Teks' },
+                                                            { value: 'password', label: 'Password' },
                                                             { value: 'email', label: 'Email' },
                                                             { value: 'tel', label: 'Telepon' },
                                                             { value: 'url', label: 'URL' },
@@ -1327,8 +1328,8 @@ export default function ProductEdit({ product, variants }: EditProps) {
                                         ))}
                                     </div>
                                 )}
-                                <p className="text-[10px] text-warning">
-                                    Catatan: Jangan meminta kata sandi pembeli demi keamanan.
+                                <p className="text-[10px] text-text-3">
+                                    Digunakan jika varian membutuhkan data pembeli (misal: Email & Password akun pembeli untuk login/upgrade).
                                 </p>
                             </div>
 
