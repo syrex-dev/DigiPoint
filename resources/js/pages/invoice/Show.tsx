@@ -814,18 +814,29 @@ export default function InvoiceShow({
                     </div>
                 </div>
 
-                {/* Support Actions: Automated Telegram Bot (Recommended) and/or WhatsApp */}
+                {/* Support Actions: In-App Chatbot (Direct in Web), Automated Telegram Bot and/or WhatsApp */}
                 {(telegramBot || cleanAdminPhone) && (
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                window.dispatchEvent(new CustomEvent('open-digipoint-chat'));
+                            }}
+                            className="inline-flex items-center gap-2 text-xs font-semibold text-accent-text py-2 px-3.5 rounded-lg bg-accent/10 border border-accent/25 hover:bg-accent/15 transition-colors cursor-pointer"
+                        >
+                            <Bot className="w-4 h-4" />
+                            <span>Chat Bantuan Langsung (In-App)</span>
+                        </button>
+
                         {telegramBot && (
                             <a
                                 href={`https://t.me/${telegramBot.replace(/^@/, '')}?start=order_${order.invoice_code}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 text-xs font-semibold text-accent-text py-2 px-3.5 rounded-lg bg-accent/10 border border-accent/25 hover:bg-accent/15 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-2 text-xs font-semibold text-text-2 hover:text-text py-2 px-3 rounded-md hover:bg-surface-2 transition-colors cursor-pointer"
                             >
-                                <Bot className="w-4 h-4" />
-                                <span>Bot Bantuan 24/7 (Cek & Kendala Otomatis)</span>
+                                <ExternalLink className="w-3.5 h-3.5 text-text-muted" />
+                                <span>Buka di Telegram</span>
                             </a>
                         )}
 

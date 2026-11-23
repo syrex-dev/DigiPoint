@@ -659,4 +659,362 @@ class TelegramBotService
             $this->sendMessage($adminChatId, $msg, ['inline_keyboard' => $buttons]);
         }
     }
+
+    /**
+     * Process message / action from Web In-App Chatbot Widget.
+     * Zero daemon overhead, shared logic with Telegram bot, 24/7 automated responses.
+     */
+    public function processWebChatMessage(
+        ?string $message = null,
+        ?string $action = null,
+        ?string $sessionId = null,
+        ?string $senderName = null
+    ): array {
+        $setting = Setting::current();
+        $storeName = $setting->store_name ?: 'DigiPoint';
+        $storeUrl = config('app.url', 'https://digipoint.synemax.web.id');
+        $botUsername = $setting->telegram_bot_username ?: 'DigiPointX_bot';
+        $telegramLink = "https://t.me/{$botUsername}";
+
+        $cleanName = trim((string) $senderName) ?: 'Pengunjung Web';
+        $cleanSession = trim((string) $sessionId) ?: 'WEB-' . substr(md5(request()->ip() . request()->userAgent()), 0, 8);
+
+        // 1. Handle Explicit Actions
+        if ($action) {
+            return $this->handleWebAction($action, $cleanName, $cleanSession, $storeName, $storeUrl, $telegramLink);
+        }
+
+        $text = trim((string) $message);
+        if (empty($text) || in_array(strtolower($text), ['/start', '/menu', 'menu', 'bantuan', 'halo', 'hi', 'hai', 'p', 'tes', 'test', 'admin', 'min'], true)) {
+            return $this->handleWebAction('menu_main', $cleanName, $cleanSession, $storeName, $storeUrl, $telegramLink);
+        }
+
+        // 2. Check for Invoice Code Pattern (e.g. INV-20261123-BWD92E)
+        if (preg_match('/INV-\d{8}-[A-Za-z0-9]+/i', $text, $matches)) {
+            $matchedInvoice = strtoupper($matches[0]);
+            $lowerText = strtolower($text);
+
+            $isComplaint = str_contains($lowerText, 'kendala')
+                || str_contains($lowerText, 'lapor')
+                || str_contains($lowerText, 'limit')
+                || str_contains($lowerText, 'salah')
+                || str_contains($lowerText, 'rusak')
+                || str_contains($lowerText, 'garansi')
+                || str_contains($lowerText, 'error')
+                || str_contains($lowerText, 'gagal')
+                || str_contains($lowerText, 'belum masuk');
+
+            if ($isComplaint) {
+                return $this->handleWebIssueReport($text, $matchedInvoice, $cleanName, $cleanSession, $storeUrl);
+            }
+
+            return $this->handleWebOrderInquiry($matchedInvoice, $cleanName, $cleanSession, $storeUrl);
+        }
+
+        // 3. Check for Complaint Keywords without invoice
+        $lowerText = strtolower($text);
+        if (
+            str_starts_with($lowerText, 'kendala') ||
+            str_starts_with($lowerText, 'lapor') ||
+            str_starts_with($lowerText, 'komplain') ||
+            str_contains($lowerText, 'klaim garansi') ||
+            str_contains($lowerText, 'layar penuh') ||
+            str_contains($lowerText, 'screen limit') ||
+            str_contains($lowerText, 'password salah') ||
+            str_contains($lowerText, 'tidak bisa login')
+        ) {
+            return $this->handleWebIssueReport($text, null, $cleanName, $cleanSession, $storeUrl);
+        }
+
+        // 4. Default: General Feedback / Question
+        return $this->handleWebGeneralFeedback($text, $cleanName, $cleanSession);
+    }
+
+    protected function handleWebAction(
+        string $action,
+        string $name,
+        string $sessionId,
+        string $storeName,
+        string $storeUrl,
+        string $telegramLink
+    ): array {
+        switch ($action) {
+            case 'menu_main':
+                return [
+                    'ok' => true,
+                    'reply' => "👋 <b>Halo!</b> Selamat datang di <b>Layanan Bantuan Otomatis {$storeName}</b>.<br><br>Asisten bot ini aktif <b>24 jam non-stop</b> untuk mengecek pesanan, panduan kendala, dan mencatat klaim garansi secara instan tanpa perlu menunggu admin membalas manual.<br><br>Pilih menu bantuan di bawah:",
+                    'quick_replies' => [
+                        ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
+                        ['label' => '⚠️ Lapor Kendala / Garansi', 'action' => 'menu_report_issue'],
+                        ['label' => '💡 Solusi Cepat & FAQ', 'action' => 'menu_faq'],
+                        ['label' => '💬 Kirim Masukan ke Admin', 'action' => 'menu_feedback'],
+                    ],
+                ];
+
+            case 'menu_check_order':
+                return [
+                    'ok' => true,
+                    'reply' => "🔍 <b>Pengecekan Status Pesanan Real-Time</b><br><br>Silakan ketik atau salin <b>Kode Invoice</b> pesanan Anda langsung di kolom chat ini.<br><br><b>Contoh:</b><br><code>INV-20261123-BWD92E</code><br><br><i>Bot akan langsung menampilkan status pembayaran, unit akun, dan link aktivasi pesanan Anda secara instan.</i>",
+                    'quick_replies' => [
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'menu_report_issue':
+                return [
+                    'ok' => true,
+                    'reply' => "⚠️ <b>Layanan Kendala & Klaim Garansi Otomatis</b><br><br>Pilih jenis kendala yang Anda alami untuk mendapatkan solusi cepat atau pembuatan tiket laporan:",
+                    'quick_replies' => [
+                        ['label' => '📺 Layar Penuh / Screen Limit', 'action' => 'issue_screen_limit'],
+                        ['label' => '🔑 Password / Salah Akun', 'action' => 'issue_wrong_pass'],
+                        ['label' => '🔗 Link Aktivasi / Undangan Bermasalah', 'action' => 'issue_invite_link'],
+                        ['label' => '⏱️ Verifikasi Pembayaran Belum Selesai', 'action' => 'issue_payment_verifying'],
+                        ['label' => '📝 Kendala Lainnya', 'action' => 'issue_other'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'issue_screen_limit':
+                return [
+                    'ok' => true,
+                    'reply' => "📺 <b>Solusi Otomatis: Layar Penuh / Screen Limit</b><br><br>1. Layanan streaming terkadang mengalami delay pelepasan sesi perangkat penonton sebelumnya (2-5 menit).<br>2. Pastikan Anda hanya menonton pada 1 perangkat sesuai kapasitas paket sewa/beli.<br>3. Coba tutup aplikasi secara penuh (Force Close), lalu buka kembali.<br><br><i>Jika kendala tetap berlanjut, ketik di chat ini:</i><br><code>KENDALA [Kode Invoice] Layar penuh limit profil</code>",
+                    'quick_replies' => [
+                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
+                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'issue_wrong_pass':
+                return [
+                    'ok' => true,
+                    'reply' => "🔑 <b>Solusi Otomatis: Password / Akun Salah</b><br><br>1. Pastikan tidak ada spasi di awal atau akhir saat Copy-Paste email dan password.<br>2. Perhatikan huruf besar, huruf kecil, dan simbol.<br>3. Jika akun menggunakan PIN profil, masukkan nomor PIN yang sesuai pada invoice.<br><br><i>Jika setelah dicek password memang salah, ketik di chat ini:</i><br><code>KENDALA [Kode Invoice] Password salah tidak bisa masuk</code>",
+                    'quick_replies' => [
+                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
+                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'issue_invite_link':
+                return [
+                    'ok' => true,
+                    'reply' => "🔗 <b>Solusi Otomatis: Link Aktivasi / Undangan Family</b><br><br>1. Buka link aktivasi dengan akun Google / email yang ingin diaktifkan.<br>2. <b>Aturan Google:</b> Akun Google hanya boleh berganti grup keluarga maksimal 1x dalam 12 bulan terakhir.<br>3. Negara akun Google Anda harus disetel ke region Indonesia.<br><br><i>Jika butuh undangan baru atau link expired, ketik:</i><br><code>KENDALA [Kode Invoice] Minta kirim ulang link undangan</code>",
+                    'quick_replies' => [
+                        ['label' => '📝 Lapor Kendala', 'action' => 'issue_other'],
+                        ['label' => '◀️ Menu Kendala', 'action' => 'menu_report_issue'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'issue_payment_verifying':
+                return [
+                    'ok' => true,
+                    'reply' => "⏱️ <b>Informasi Verifikasi Pembayaran</b><br><br>• Pembayaran QRIS diverifikasi rata-rata dalam 1-5 menit oleh sistem.<br>• Pastikan nominal transfer Anda tepat sesuai 3 digit kode unik pada invoice.<br>• Anda dapat mengecek status pesanan kapan saja dengan mengetikkan kode invoice Anda di chat ini.",
+                    'quick_replies' => [
+                        ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'issue_other':
+                return [
+                    'ok' => true,
+                    'reply' => "📝 <b>Lapor Kendala ke Sistem {$storeName}</b><br><br>Silakan ketik detail kendala Anda langsung di chat ini.<br><br><b>Format saran:</b><br><code>KENDALA [Kode Invoice] Detail kendala Anda...</code><br><br><i>Sistem akan otomatis membuat tiket kendala dan meneruskannya ke notifikasi admin untuk dipantau langsung.</i>",
+                    'quick_replies' => [
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'menu_faq':
+                return [
+                    'ok' => true,
+                    'reply' => "💡 <b>Panduan & Pertanyaan Umum (FAQ)</b><br><br><b>Q: Berapa lama akun langsung dikirim?</b><br>A: Akun tipe stok instan dikirim otomatis dalam beberapa detik setelah status LUNAS. Untuk tipe link/manual dikirim dalam 5-15 menit.<br><br><b>Q: Apakah ada garansi jika akun bermasalah?</b><br>A: Ya, semua produk digital di {$storeName} bergaransi penuh selama masa sewa / durasi langganan aktif.<br><br><b>Q: Bagaimana cara cek akun saya?</b><br>A: Buka invoice pesanan Anda di website atau ketikkan kode invoice di chat ini.",
+                    'quick_replies' => [
+                        ['label' => '🔍 Cek Pesanan Saya', 'action' => 'menu_check_order'],
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            case 'menu_feedback':
+                return [
+                    'ok' => true,
+                    'reply' => "💬 <b>Kirim Masukan ke Admin</b><br><br>Tuliskan kritik, saran, permohonan produk baru, atau masukan Anda langsung di chat ini.<br><br>Pesan Anda akan otomatis direkam dan langsung diteruskan ke pantauan admin {$storeName}.",
+                    'quick_replies' => [
+                        ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                    ],
+                ];
+
+            default:
+                return $this->handleWebAction('menu_main', $name, $sessionId, $storeName, $storeUrl, $telegramLink);
+        }
+    }
+
+    protected function handleWebOrderInquiry(string $invoiceCode, string $name, string $sessionId, string $storeUrl): array
+    {
+        $order = Order::with(['product', 'variant', 'account'])->where('invoice_code', $invoiceCode)->first();
+        $invoiceUrl = "{$storeUrl}/invoice/{$invoiceCode}";
+
+        if (! $order) {
+            return [
+                'ok' => true,
+                'reply' => "🔍 <b>Pesanan Tidak Ditemukan</b><br><br>Kode invoice <code>{$invoiceCode}</code> tidak terdaftar di sistem.<br><br>Pastikan kode invoice yang Anda masukkan tepat (contoh: <code>INV-20261123-BWD92E</code>).",
+                'quick_replies' => [
+                    ['label' => '🔄 Coba Cek Lagi', 'action' => 'menu_check_order'],
+                    ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+                ],
+            ];
+        }
+
+        $statusValue = $order->status instanceof \App\Enums\OrderStatus ? $order->status->value : (string) $order->status;
+        $statusLabel = match ($statusValue) {
+            'PENDING' => '⏳ Menunggu Pembayaran',
+            'VERIFYING' => '🔄 Sedang Diverifikasi Sistem/Admin',
+            'PAID' => '✅ Lunas (Aktif)',
+            'EXPIRED' => '⌛ Kedaluwarsa',
+            'CANCELLED' => '❌ Dibatalkan',
+            default => $statusValue,
+        };
+
+        $totalFormatted = 'Rp ' . number_format($order->total_amount, 0, ',', '.');
+        $productName = $order->product?->name ?? 'Produk Digital';
+        $variantName = $order->variant?->name ?? '-';
+
+        $reply = "📦 <b>Rincian Pesanan #{$order->invoice_code}</b><br><br>"
+            . "• <b>Layanan:</b> {$productName}<br>"
+            . "• <b>Paket:</b> {$variantName}<br>"
+            . "• <b>Total:</b> {$totalFormatted}<br>"
+            . "• <b>Status:</b> <b>{$statusLabel}</b><br>";
+
+        if ($statusValue === 'PAID') {
+            if (! empty($order->delivery_link)) {
+                $reply .= "<br>🔗 <b>Link Aktivasi / Undangan Anda:</b><br>"
+                    . "<code>{$order->delivery_link}</code><br>";
+            }
+            if (! empty($order->delivery_message)) {
+                $reply .= "<br>📝 <b>Catatan Pengiriman Seller:</b><br>"
+                    . "<i>{$order->delivery_message}</i><br>";
+            }
+            if ($order->access_expires_at) {
+                $expiresFormatted = $order->access_expires_at->format('d M Y, H:i') . ' WIB';
+                $reply .= "• <b>Masa Aktif Sampai:</b> {$expiresFormatted}<br>";
+            }
+        } elseif ($statusValue === 'VERIFYING') {
+            $reply .= "<br>ℹ️ <i>Bukti pembayaran Anda sudah masuk dan berada dalam antrean verifikasi prioritas.</i><br>";
+        } elseif ($statusValue === 'PENDING') {
+            $reply .= "<br>ℹ️ <i>Segera selesaikan transfer QRIS sesuai nominal tepat di atas sebelum batas waktu habis.</i><br>";
+        }
+
+        $reply .= "<br>📄 <b>Halaman Invoice:</b><br><a href='{$invoiceUrl}' target='_blank' class='underline text-accent-text font-semibold'>{$invoiceUrl}</a>";
+
+        // Save BotFeedback
+        BotFeedback::create([
+            'telegram_user_id' => 'Web In-App Chat',
+            'telegram_username' => $sessionId,
+            'sender_name' => $name,
+            'category' => 'ORDER_INQUIRY',
+            'invoice_code' => $invoiceCode,
+            'order_id' => $order->id,
+            'message' => "Cek status pesanan via Web: {$invoiceCode}",
+            'bot_response' => "Status: {$statusValue} ({$productName})",
+            'status' => 'AUTO_RESOLVED',
+        ]);
+
+        return [
+            'ok' => true,
+            'reply' => $reply,
+            'order' => [
+                'invoice_code' => $order->invoice_code,
+                'status' => $statusValue,
+                'invoice_url' => $invoiceUrl,
+            ],
+            'quick_replies' => [
+                ['label' => '📄 Buka Invoice di Tab Baru', 'url' => $invoiceUrl],
+                ['label' => '⚠️ Lapor Kendala Pesanan Ini', 'action' => 'issue_other'],
+                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+            ],
+        ];
+    }
+
+    protected function handleWebIssueReport(
+        string $messageText,
+        ?string $invoiceCode,
+        string $name,
+        string $sessionId,
+        string $storeUrl
+    ): array {
+        $order = null;
+        if ($invoiceCode) {
+            $order = Order::where('invoice_code', $invoiceCode)->first();
+        }
+
+        $feedback = BotFeedback::create([
+            'telegram_user_id' => 'Web In-App Chat',
+            'telegram_username' => $sessionId,
+            'sender_name' => $name,
+            'category' => 'ISSUE_REPORT',
+            'invoice_code' => $invoiceCode,
+            'order_id' => $order?->id,
+            'message' => $messageText,
+            'bot_response' => 'Tiket kendala dicatat via Web Chat dan otomatis diteruskan ke admin pantauan.',
+            'status' => 'AUTO_RESOLVED',
+        ]);
+
+        $ticketCode = "TKT-" . str_pad((string) $feedback->id, 5, '0', STR_PAD_LEFT);
+
+        $reply = "✅ <b>Laporan Kendala Anda Berhasil Dicatat!</b><br><br>"
+            . "• <b>Nomor Tiket:</b> <code>#{$ticketCode}</code><br>"
+            . ($invoiceCode ? "• <b>Invoice:</b> <code>{$invoiceCode}</code><br>" : "")
+            . "• <b>Waktu:</b> " . now()->format('d M Y, H:i') . " WIB<br><br>"
+            . "🤖 <b>Penanganan Sistem:</b><br>"
+            . "Laporan kendala Anda telah disimpan ke sistem dan <b>otomatis diteruskan ke notifikasi admin untuk dipantau secara langsung</b>.<br><br>"
+            . "Jika kendala terkait akun streaming (garansi), admin dapat langsung memproses pergantian akun melalui panel kontrol berdasarkan nomor tiket ini.<br><br>"
+            . "<i>Terima kasih atas laporan Anda. Tim DigiPoint berkomitmen menjaga kepuasan Anda!</i>";
+
+        // Dispatch alert to Admin Telegram Chat
+        $this->notifyAdminOfBuyerFeedback($feedback, $order);
+
+        return [
+            'ok' => true,
+            'reply' => $reply,
+            'ticket' => [
+                'id' => $feedback->id,
+                'code' => $ticketCode,
+            ],
+            'quick_replies' => [
+                ['label' => '🔍 Cek Status Pesanan', 'action' => 'menu_check_order'],
+                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+            ],
+        ];
+    }
+
+    protected function handleWebGeneralFeedback(string $messageText, string $name, string $sessionId): array
+    {
+        $feedback = BotFeedback::create([
+            'telegram_user_id' => 'Web In-App Chat',
+            'telegram_username' => $sessionId,
+            'sender_name' => $name,
+            'category' => 'FEEDBACK',
+            'message' => $messageText,
+            'bot_response' => 'Terima kasih atas masukan Anda. Pesan telah dicatat ke sistem.',
+            'status' => 'AUTO_RESOLVED',
+        ]);
+
+        $reply = "💬 <b>Terima kasih atas pesan dan masukan Anda!</b><br><br>"
+            . "Pesan Anda telah berhasil dicatat oleh Bot DigiPoint dan <b>otomatis diteruskan ke pantauan admin</b>.<br><br>"
+            . "Untuk melihat opsi bantuan lainnya, silakan pilih menu di bawah:";
+
+        // Dispatch alert to Admin Telegram Chat
+        $this->notifyAdminOfBuyerFeedback($feedback, null);
+
+        return [
+            'ok' => true,
+            'reply' => $reply,
+            'quick_replies' => [
+                ['label' => '🔍 Cek Pesanan', 'action' => 'menu_check_order'],
+                ['label' => '⚠️ Lapor Kendala', 'action' => 'menu_report_issue'],
+                ['label' => '◀️ Menu Utama', 'action' => 'menu_main'],
+            ],
+        ];
+    }
 }

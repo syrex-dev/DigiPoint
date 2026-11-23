@@ -94,20 +94,17 @@ export function MobileBottomNav({
                 <span className="truncate">Pesanan</span>
             </Link>
 
-            {/* 4. Bantuan (Bot Telegram / WhatsApp / FAQ) */}
-            <a
-                href={helpUrl}
-                target={isExternal ? '_blank' : '_self'}
-                rel={isExternal ? 'noopener noreferrer' : undefined}
-                className="relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[10px] text-text-2 hover:text-text font-medium transition-colors select-none"
+            {/* 4. Bantuan (Buka Chatbot In-App Langsung di Web) */}
+            <button
+                type="button"
+                onClick={() => {
+                    window.dispatchEvent(new CustomEvent('open-digipoint-chat'));
+                }}
+                className="relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[10px] text-text-2 hover:text-text font-medium transition-colors select-none cursor-pointer"
             >
-                {useBot ? (
-                    <Bot className="w-5 h-5 shrink-0 text-accent-text" />
-                ) : (
-                    <MessageCircle className="w-5 h-5 shrink-0 text-accent-text" />
-                )}
+                <Bot className="w-5 h-5 shrink-0 text-accent-text" />
                 <span className="truncate">Bantuan</span>
-            </a>
+            </button>
         </nav>
     );
 }

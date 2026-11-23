@@ -51,6 +51,11 @@ Route::inertia('/kebijakan-privasi', 'static/Privacy')->name('privacy');
 // Public Telegram Webhook (Handled automatically by TelegramBotService)
 Route::post('/telegram/webhook', [\App\Http\Controllers\Telegram\TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
 
+// In-App Chatbot API (Zero-daemon, 24/7 in-browser customer support)
+Route::post('/api/chat-bot/message', [\App\Http\Controllers\Api\InAppChatBotController::class, 'handle'])
+    ->middleware('throttle:30,1')
+    ->name('chatbot.message');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function (\Illuminate\Http\Request $request) {
         if ($request->user()?->is_admin) {
