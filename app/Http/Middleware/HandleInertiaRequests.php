@@ -75,6 +75,8 @@ class HandleInertiaRequests extends Middleware
                 'store_favicon_path' => $setting->store_favicon_path,
                 'navbar_brand_format' => $setting->navbar_brand_format ?? 'logo_only',
                 'accent_preset' => $setting->accent_preset ?? 'emerald',
+                'telegram_bot_username' => $setting->telegram_bot_username,
+                'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
             ],
             'announcement' => ($setting->announcement_active && ! empty($setting->announcement_text)) ? [
                 'text' => $setting->announcement_text,

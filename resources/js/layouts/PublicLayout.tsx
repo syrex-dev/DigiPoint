@@ -125,10 +125,20 @@ export function PublicLayout({
             <Footer storeName={storeName} settings={settings} socialLinks={socialLinks} paymentMethods={paymentMethods} />
 
             {/* Mobile Bottom Navigation Bar (Active on Mobile, Replaces Hamburger & Footer) */}
-            <MobileBottomNav adminWhatsapp={settings?.admin_whatsapp} isProductPage={isProductPage} />
+            <MobileBottomNav 
+                adminWhatsapp={settings?.admin_whatsapp} 
+                telegramBot={settings?.telegram_bot_username}
+                supportMode={settings?.chat_support_mode}
+                isProductPage={isProductPage} 
+            />
 
-            {/* Floating WhatsApp Help Button (Only on Desktop, or Mobile Product Page) */}
-            <FloatingWhatsApp phone={settings?.admin_whatsapp} isProductPage={isProductPage} />
+            {/* Floating Help Button (Desktop, or Mobile Product Page) */}
+            <FloatingWhatsApp 
+                phone={settings?.admin_whatsapp} 
+                telegramBot={settings?.telegram_bot_username}
+                supportMode={settings?.chat_support_mode}
+                isProductPage={isProductPage} 
+            />
 
             {/* Always Show Install Pop-up on Devices that have not installed the app */}
             <PwaAutoPrompt role="public" appName={storeName || settings?.store_name || 'DigiPoint'} iconUrl={settings?.store_favicon_path} />

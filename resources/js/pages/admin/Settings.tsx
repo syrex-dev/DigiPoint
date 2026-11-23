@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { ImageGuideCard } from '@/components/admin/ImageGuideCard';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
+import { InAppSelect } from '@/components/ui/in-app-select';
 import { 
     Calendar, 
     Send, 
@@ -27,7 +28,9 @@ import {
     EyeOff,
     RefreshCw,
     Upload,
-    Bell
+    Bell,
+    Bot,
+    ExternalLink,
 } from 'lucide-react';
 
 interface QuotaOverride {
@@ -66,6 +69,9 @@ interface SettingsProps {
         telegram_has_token?: boolean;
         telegram_token_masked?: string;
         telegram_chat_id?: string;
+        telegram_bot_username?: string | null;
+        chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
+        webhook_url?: string;
     };
     overrides: QuotaOverride[];
     telegramConfigured: boolean;
@@ -133,6 +139,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_active: boolean;
         telegram_bot_token: string;
         telegram_chat_id: string;
+        telegram_bot_username: string;
+        chat_support_mode: 'telegram' | 'whatsapp' | 'both';
     }>({
         max_daily_rent_quota: settings.max_daily_rent_quota || 3,
         admin_whatsapp: settings.admin_whatsapp || '',
@@ -163,6 +171,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_active: Boolean(settings.telegram_active),
         telegram_bot_token: settings.telegram_token_masked || '',
         telegram_chat_id: settings.telegram_chat_id || '',
+        telegram_bot_username: settings.telegram_bot_username || '',
+        chat_support_mode: settings.chat_support_mode || 'telegram',
     });
 
     const [logoPreview, setLogoPreview] = useState<string | null>(settings.store_logo_path || null);
@@ -185,6 +195,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     const [detectedChats, setDetectedChats] = useState<Array<{ id: string; name: string; username?: string | null; type: string }>>([]);
     const [detectFeedback, setDetectFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [testFeedback, setTestFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+    const [isSettingUpWebhook, setIsSettingUpWebhook] = useState(false);
+    const [webhookFeedback, setWebhookFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -250,6 +262,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             remove_favicon: generalData.remove_favicon ? 1 : 0,
             telegram_active: generalData.telegram_active ? 1 : 0,
             telegram_chat_id: generalData.telegram_chat_id,
+            telegram_bot_username: generalData.telegram_bot_username,
+            chat_support_mode: generalData.chat_support_mode,
         };
 
         if (generalData.telegram_bot_token && !generalData.telegram_bot_token.includes('•')) {
@@ -384,6 +398,59 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             });
         } finally {
             setIsTestingTelegram(false);
+        }
+    };
+
+    const handleSetupWebhook = async () => {
+        setIsSettingUpWebhook(true);
+        setWebhookFeedback(null);
+        try {
+            const res = await fetch('/admin/settings/setup-telegram-webhook', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+            });
+            const data = await res.json();
+            if (data.success) {
+                setWebhookFeedback({ type: 'success', message: data.message });
+                if (data.bot_username) {
+                    setGeneralData((prev) => ({ ...prev, telegram_bot_username: data.bot_username, telegram_active: true }));
+                }
+            } else {
+                setWebhookFeedback({ type: 'error', message: data.message || 'Gagal memasang webhook.' });
+            }
+        } catch {
+            setWebhookFeedback({ type: 'error', message: 'Terjadi kesalahan saat memasang webhook.' });
+        } finally {
+            setIsSettingUpWebhook(false);
+        }
+    };
+
+    const handleRemoveWebhook = async () => {
+        setIsSettingUpWebhook(true);
+        setWebhookFeedback(null);
+        try {
+            const res = await fetch('/admin/settings/remove-telegram-webhook', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+            });
+            const data = await res.json();
+            if (data.success) {
+                setWebhookFeedback({ type: 'success', message: data.message });
+            } else {
+                setWebhookFeedback({ type: 'error', message: data.message || 'Gagal menonaktifkan webhook.' });
+            }
+        } catch {
+            setWebhookFeedback({ type: 'error', message: 'Terjadi kesalahan saat menonaktifkan webhook.' });
+        } finally {
+            setIsSettingUpWebhook(false);
         }
     };
 
@@ -1080,6 +1147,128 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         }`}>
                                             {testFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                                             <span>{testFeedback.message}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* CARD 2: BOT BANTUAN OTOMATIS & WEBHOOK TELEGRAM */}
+                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
+                            <div className="border-b border-border pb-3 flex items-center justify-between">
+                                <div>
+                                    <h2 className="text-sm font-bold text-text flex items-center gap-2">
+                                        <Bot className="w-4 h-4 text-accent-text" />
+                                        <span>Layanan Bantuan Otomatis (Bot Customer Service) & Webhook</span>
+                                    </h2>
+                                    <p className="text-xs text-text-3 mt-0.5">
+                                        Saat webhook aktif, pembeli yang menghubungi bot via Telegram akan langsung dilayani otomatis 24/7 (cek pesanan, lapor kendala akun/garansi, dan panduan). Semua pesan pembeli otomatis diteruskan ke Telegram Admin & dicatat di menu Monitoring Bot.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Username Bot Telegram (Tanpa @)
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <div className="relative flex-1">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-text-muted font-mono">@</span>
+                                            <input
+                                                type="text"
+                                                value={generalData.telegram_bot_username}
+                                                onChange={(e) => setGeneralData({ ...generalData, telegram_bot_username: e.target.value.replace(/^@/, '').trim() })}
+                                                className="w-full h-9 pl-7 pr-3 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
+                                                placeholder="DigiPointSupportBot"
+                                            />
+                                        </div>
+                                        {generalData.telegram_bot_username && (
+                                            <a
+                                                href={`https://t.me/${generalData.telegram_bot_username}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-3 h-9 bg-surface-2 hover:bg-surface-hover text-text border border-border text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                                            >
+                                                <span>Buka Bot</span>
+                                                <ExternalLink className="w-3.5 h-3.5 text-accent-text" />
+                                            </a>
+                                        )}
+                                    </div>
+                                    <span className="text-[11px] text-text-3 block">Username bot Telegram Anda yang dibuat di @BotFather.</span>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-semibold text-text block">
+                                        Penyaluran Layanan Bantuan (Tombol Chat Admin di Toko)
+                                    </label>
+                                    <InAppSelect
+                                        value={generalData.chat_support_mode}
+                                        onChange={(val: string) => setGeneralData({ ...generalData, chat_support_mode: val as any })}
+                                        options={[
+                                            { value: 'telegram', label: 'Bot Bantuan Telegram 24/7 (Otomatis - Tanpa Balas Manual)' },
+                                            { value: 'both', label: 'Tampilkan Pilihan (Bot Telegram & WhatsApp)' },
+                                            { value: 'whatsapp', label: 'WhatsApp Manual Saja' },
+                                        ]}
+                                        fullWidth
+                                    />
+                                    <span className="text-[11px] text-text-3 block">
+                                        Pilih saluran yang dibuka saat pembeli mengklik tombol bantuan / chat admin.
+                                    </span>
+                                </div>
+
+                                <div className="p-3 bg-surface-2 border border-border rounded-xl space-y-2">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-text">URL Webhook Telegram Anda:</span>
+                                        <span className="text-[11px] font-mono text-text-muted">POST /telegram/webhook</span>
+                                    </div>
+                                    <div className="p-2 bg-surface rounded-lg border border-border font-mono text-xs text-text select-all break-all">
+                                        {settings.webhook_url || `${typeof window !== 'undefined' ? window.location.origin : ''}/telegram/webhook`}
+                                    </div>
+                                    <p className="text-[11px] text-text-3">
+                                        Klik tombol di bawah agar Telegram secara otomatis mengirimkan pesan dari pembeli ke sistem DigiPoint.
+                                    </p>
+                                </div>
+
+                                <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={handleSetupWebhook}
+                                            disabled={isSettingUpWebhook || !generalData.telegram_bot_token}
+                                            loading={isSettingUpWebhook}
+                                            className="cursor-pointer"
+                                        >
+                                            <Bot className="w-3.5 h-3.5 mr-1.5" />
+                                            <span>Aktifkan Webhook Bot</span>
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleRemoveWebhook}
+                                            disabled={isSettingUpWebhook || !generalData.telegram_bot_token}
+                                            className="cursor-pointer"
+                                        >
+                                            <span>Nonaktifkan Webhook</span>
+                                        </Button>
+
+                                        <Link
+                                            href="/admin/bot-feedbacks"
+                                            className="px-3 py-1.5 text-xs text-accent-text hover:underline inline-flex items-center gap-1 font-semibold"
+                                        >
+                                            <span>Buka Halaman Monitoring Bot &rarr;</span>
+                                        </Link>
+                                    </div>
+
+                                    {webhookFeedback && (
+                                        <div className={`text-xs flex items-center gap-1.5 ${
+                                            webhookFeedback.type === 'success' ? 'text-accent-text' : 'text-danger'
+                                        }`}>
+                                            {webhookFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                                            <span>{webhookFeedback.message}</span>
                                         </div>
                                     )}
                                 </div>

@@ -30,7 +30,9 @@ class Setting extends Model
         'social_links',
         'telegram_active',
         'telegram_bot_token',
+        'telegram_bot_username',
         'telegram_chat_id',
+        'chat_support_mode',
     ];
 
     protected function casts(): array

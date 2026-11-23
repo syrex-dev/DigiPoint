@@ -1,13 +1,20 @@
 import React from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, BookOpen, Clock, MessageCircle } from 'lucide-react';
+import { LayoutGrid, BookOpen, Clock, MessageCircle, Bot } from 'lucide-react';
 
 interface MobileBottomNavProps {
     adminWhatsapp?: string | null;
+    telegramBot?: string | null;
+    supportMode?: 'telegram' | 'whatsapp' | 'both';
     isProductPage?: boolean;
 }
 
-export function MobileBottomNav({ adminWhatsapp, isProductPage = false }: MobileBottomNavProps) {
+export function MobileBottomNav({ 
+    adminWhatsapp, 
+    telegramBot, 
+    supportMode = 'telegram', 
+    isProductPage = false 
+}: MobileBottomNavProps) {
     const { url } = usePage();
 
     // Hide mobile bottom nav on product page (where product sticky checkout button bar is active)
@@ -15,6 +22,7 @@ export function MobileBottomNav({ adminWhatsapp, isProductPage = false }: Mobile
         return null;
     }
 
+    const cleanBot = telegramBot ? telegramBot.replace(/^@/, '').trim() : '';
     let cleanPhone = adminWhatsapp ? adminWhatsapp.replace(/\D/g, '') : '';
     if (cleanPhone.startsWith('0')) {
         cleanPhone = '62' + cleanPhone.slice(1);
@@ -24,9 +32,14 @@ export function MobileBottomNav({ adminWhatsapp, isProductPage = false }: Mobile
     const isOrdersActive = url.startsWith('/cek-pesanan') || url.startsWith('/invoice');
     const isCatalogActive = !isOrdersActive && !isCaraPesanActive && (url === '/' || url.startsWith('/#') || url.startsWith('/p/'));
 
-    const waUrl = cleanPhone
+    const useBot = cleanBot && (supportMode === 'telegram' || !cleanPhone);
+    const helpUrl = useBot
+        ? `https://t.me/${cleanBot}?start=bantuan`
+        : cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Halo Admin, saya butuh bantuan terkait pemesanan di DigiPoint.')}`
         : '/#faq';
+
+    const isExternal = useBot || Boolean(cleanPhone);
 
     return (
         <nav
@@ -81,14 +94,18 @@ export function MobileBottomNav({ adminWhatsapp, isProductPage = false }: Mobile
                 <span className="truncate">Pesanan</span>
             </Link>
 
-            {/* 4. Bantuan (WhatsApp / FAQ) */}
+            {/* 4. Bantuan (Bot Telegram / WhatsApp / FAQ) */}
             <a
-                href={waUrl}
-                target={cleanPhone ? '_blank' : '_self'}
-                rel={cleanPhone ? 'noopener noreferrer' : undefined}
+                href={helpUrl}
+                target={isExternal ? '_blank' : '_self'}
+                rel={isExternal ? 'noopener noreferrer' : undefined}
                 className="relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[10px] text-text-2 hover:text-text font-medium transition-colors select-none"
             >
-                <MessageCircle className="w-5 h-5 shrink-0 text-accent-text" />
+                {useBot ? (
+                    <Bot className="w-5 h-5 shrink-0 text-accent-text" />
+                ) : (
+                    <MessageCircle className="w-5 h-5 shrink-0 text-accent-text" />
+                )}
                 <span className="truncate">Bantuan</span>
             </a>
         </nav>

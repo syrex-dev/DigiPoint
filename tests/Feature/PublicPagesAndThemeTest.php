@@ -68,6 +68,8 @@ class PublicPagesAndThemeTest extends TestCase
                     ->has('store_favicon_path')
                     ->has('navbar_brand_format')
                     ->has('accent_preset')
+                    ->has('telegram_bot_username')
+                    ->has('chat_support_mode')
                     ->missing('telegram_bot_token')
                     ->missing('telegram_chat_id')
                     ->missing('id')

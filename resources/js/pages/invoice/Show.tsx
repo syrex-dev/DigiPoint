@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Clock,
     AlertCircle,
@@ -14,6 +14,7 @@ import {
     RefreshCw,
     ExternalLink,
     Star,
+    Bot,
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
@@ -118,6 +119,8 @@ export default function InvoiceShow({
     }, [order?.invoice_code, order?.status]);
 
     // Clean admin WhatsApp phone number
+    const { settings } = usePage<{ settings?: { telegram_bot_username?: string | null } }>().props;
+    const telegramBot = settings?.telegram_bot_username;
     const rawWhatsapp = adminWhatsapp || admin_whatsapp || '';
     let cleanAdminPhone = rawWhatsapp.replace(/\D/g, '');
     if (cleanAdminPhone.startsWith('0')) {
@@ -811,18 +814,32 @@ export default function InvoiceShow({
                     </div>
                 </div>
 
-                {/* (8) Tautan Hubungi Admin via WhatsApp (Ghost) - disembunyikan bila admin_whatsapp kosong */}
-                {cleanAdminPhone && (
-                    <div className="pt-2 flex justify-center">
-                        <a
-                            href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(`Halo Admin ${storeName}, saya butuh bantuan untuk pesanan #${order.invoice_code}`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 text-xs font-semibold text-text-2 hover:text-text py-2 px-3 rounded-md hover:bg-surface-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                            <PhoneCall className="w-3.5 h-3.5 text-accent-text" />
-                            <span>Hubungi Admin via WhatsApp</span>
-                        </a>
+                {/* Support Actions: Automated Telegram Bot (Recommended) and/or WhatsApp */}
+                {(telegramBot || cleanAdminPhone) && (
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                        {telegramBot && (
+                            <a
+                                href={`https://t.me/${telegramBot.replace(/^@/, '')}?start=order_${order.invoice_code}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 text-xs font-semibold text-accent-text py-2 px-3.5 rounded-lg bg-accent/10 border border-accent/25 hover:bg-accent/15 transition-colors cursor-pointer"
+                            >
+                                <Bot className="w-4 h-4" />
+                                <span>Bot Bantuan 24/7 (Cek & Kendala Otomatis)</span>
+                            </a>
+                        )}
+
+                        {cleanAdminPhone && (
+                            <a
+                                href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(`Halo Admin ${storeName}, saya butuh bantuan untuk pesanan #${order.invoice_code}`)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 text-xs font-semibold text-text-2 hover:text-text py-2 px-3 rounded-md hover:bg-surface-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                                <PhoneCall className="w-3.5 h-3.5 text-text-muted" />
+                                <span>WhatsApp Admin</span>
+                            </a>
+                        )}
                     </div>
                 )}
             </div>

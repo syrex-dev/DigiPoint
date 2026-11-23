@@ -42,6 +42,8 @@ export interface SharedSettings {
     store_tagline?: string | null;
     delivery_eta?: string | null;
     accent_preset?: 'emerald' | 'teal' | 'blue' | 'mono';
+    telegram_bot_username?: string | null;
+    chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
     announcement?: { text: string; url?: string | null } | null;
     social_links?: {
         telegram?: string | null;

@@ -48,6 +48,9 @@ Route::post('/cek-pesanan', [TrackingController::class, 'search'])
 Route::inertia('/syarat-ketentuan', 'static/Terms')->name('terms');
 Route::inertia('/kebijakan-privasi', 'static/Privacy')->name('privacy');
 
+// Public Telegram Webhook (Handled automatically by TelegramBotService)
+Route::post('/telegram/webhook', [\App\Http\Controllers\Telegram\TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function (\Illuminate\Http\Request $request) {
         if ($request->user()?->is_admin) {
@@ -97,12 +100,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/reviews/{review}/visibility', [\App\Http\Controllers\Admin\AdminReviewController::class, 'toggleVisibility'])->name('reviews.visibility');
     Route::delete('/reviews/{review}', [\App\Http\Controllers\Admin\AdminReviewController::class, 'destroy'])->name('reviews.destroy');
 
+    // Bot Feedbacks & Ticket Monitoring
+    Route::get('/bot-feedbacks', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'index'])->name('bot-feedbacks.index');
+    Route::patch('/bot-feedbacks/{feedback}/status', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'updateStatus'])->name('bot-feedbacks.update-status');
+    Route::delete('/bot-feedbacks/{feedback}', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'destroy'])->name('bot-feedbacks.destroy');
+
     Route::get('/settings', [\App\Http\Controllers\Admin\AdminSettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [\App\Http\Controllers\Admin\AdminSettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/overrides', [\App\Http\Controllers\Admin\AdminSettingController::class, 'storeOverride'])->name('settings.overrides.store');
     Route::delete('/settings/overrides/{override}', [\App\Http\Controllers\Admin\AdminSettingController::class, 'destroyOverride'])->name('settings.overrides.destroy');
     Route::post('/settings/test-telegram', [\App\Http\Controllers\Admin\AdminSettingController::class, 'testTelegram'])->name('settings.test-telegram');
     Route::post('/settings/detect-telegram-chat-id', [\App\Http\Controllers\Admin\AdminSettingController::class, 'detectTelegramChatId'])->name('settings.detect-telegram-chat-id');
+    Route::post('/settings/setup-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'setupTelegramWebhook'])->name('settings.setup-telegram-webhook');
+    Route::post('/settings/remove-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'removeTelegramWebhook'])->name('settings.remove-telegram-webhook');
 });
 
 require __DIR__.'/settings.php';

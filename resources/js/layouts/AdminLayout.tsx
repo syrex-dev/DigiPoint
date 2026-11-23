@@ -17,6 +17,7 @@ import {
     MessageSquare,
     PanelLeftClose,
     PanelLeftOpen,
+    Bot,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/shop/ThemeToggle';
 import { BrandMark } from '@/components/shop/BrandMark';
@@ -134,6 +135,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: ShoppingBag,
                     exact: false,
                     badge: typeof verifyingCount === 'number' && verifyingCount > 0 ? verifyingCount : null,
+                },
+                {
+                    label: 'Bot & Feedback',
+                    href: '/admin/bot-feedbacks',
+                    icon: Bot,
+                    exact: false,
+                    badge: null,
                 },
             ],
         },

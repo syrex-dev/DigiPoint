@@ -66,6 +66,9 @@ class AdminSettingController extends Controller
                 'telegram_has_token' => $hasToken,
                 'telegram_token_masked' => $tokenMasked,
                 'telegram_chat_id' => $chatId,
+                'telegram_bot_username' => $setting->telegram_bot_username,
+                'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
+                'webhook_url' => url('/telegram/webhook'),
             ],
             'overrides' => $overrides,
             'telegramConfigured' => $telegramConfigured,
@@ -112,7 +115,9 @@ class AdminSettingController extends Controller
             'social_links.tiktok' => ['nullable', 'string', 'max:255', fn ($a, $v, $f) => $this->validateSocialUrl($v, 'tiktok', $f)],
             'telegram_active' => ['nullable', 'boolean'],
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
+            'telegram_bot_username' => ['nullable', 'string', 'max:100'],
             'telegram_chat_id' => ['nullable', 'string', 'max:1000'],
+            'chat_support_mode' => ['nullable', 'string', 'in:telegram,whatsapp,both'],
         ], [
             'max_daily_rent_quota.required' => 'Batas kuota sewa harian wajib diisi.',
             'max_daily_rent_quota.min' => 'Batas kuota sewa minimal 1.',
@@ -153,10 +158,27 @@ class AdminSettingController extends Controller
             'social_links' => $socialLinks,
             'telegram_active' => (bool) ($validated['telegram_active'] ?? false),
             'telegram_chat_id' => ! empty($validated['telegram_chat_id']) ? trim($validated['telegram_chat_id']) : null,
+            'chat_support_mode' => $validated['chat_support_mode'] ?? $setting->chat_support_mode ?? 'telegram',
         ];
+
+        if ($request->has('telegram_bot_username')) {
+            $rawUsername = trim($request->input('telegram_bot_username', ''));
+            $cleanUsername = ltrim($rawUsername, '@');
+            $updateData['telegram_bot_username'] = ! empty($cleanUsername) ? $cleanUsername : null;
+        }
 
         if (! empty($validated['telegram_bot_token']) && ! str_contains($validated['telegram_bot_token'], '•')) {
             $updateData['telegram_bot_token'] = trim($validated['telegram_bot_token']);
+
+            // Auto-detect bot username via Telegram getMe
+            try {
+                $botCheck = \Illuminate\Support\Facades\Http::timeout(5)->get("https://api.telegram.org/bot{$updateData['telegram_bot_token']}/getMe")->json('result');
+                if (! empty($botCheck['username']) && empty($updateData['telegram_bot_username'])) {
+                    $updateData['telegram_bot_username'] = $botCheck['username'];
+                }
+            } catch (\Throwable) {
+                // ignore
+            }
         }
 
         // Store Logo (Default / Light)
@@ -442,5 +464,60 @@ class AdminSettingController extends Controller
                 'chats' => [],
             ], 500);
         }
+    }
+
+    public function setupTelegramWebhook(Request $request, \App\Services\Telegram\TelegramBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        $setting = Setting::current();
+        $token = $setting->telegram_bot_token ?: config('notify.telegram.bot_token');
+
+        if (empty($token)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Token Bot Telegram belum diisi. Masukkan dan simpan token bot terlebih dahulu.',
+            ], 422);
+        }
+
+        $appUrl = config('app.url', 'https://digipoint.synemax.web.id');
+        $webhookUrl = rtrim($appUrl, '/') . '/telegram/webhook';
+
+        $res = $botService->setWebhook($webhookUrl);
+
+        if (! empty($res['ok'])) {
+            $me = $botService->getMe();
+            if ($me && ! empty($me['username'])) {
+                $setting->update([
+                    'telegram_bot_username' => $me['username'],
+                    'telegram_active' => true,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Webhook Bot Telegram berhasil diaktifkan ke {$webhookUrl}!",
+                'bot_username' => $me['username'] ?? $setting->telegram_bot_username,
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal memasang webhook: ' . ($res['description'] ?? 'Respon Telegram tidak valid.'),
+        ], 400);
+    }
+
+    public function removeTelegramWebhook(Request $request, \App\Services\Telegram\TelegramBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        $res = $botService->deleteWebhook();
+        if (! empty($res['ok'])) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Webhook Bot Telegram berhasil dinonaktifkan.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal menonaktifkan webhook: ' . ($res['description'] ?? 'Respon Telegram tidak valid.'),
+        ], 400);
     }
 }
