@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { 
@@ -9,7 +9,10 @@ import {
     ChevronRight, 
     Image as ImageIcon,
     ArrowRight,
-    X
+    X,
+    RefreshCw,
+    Volume2,
+    VolumeX
 } from 'lucide-react';
 
 interface OrderItem {
@@ -47,8 +50,134 @@ interface OrdersIndexProps {
 }
 
 export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexProps) {
+    const { verifyingCount } = usePage<{ verifyingCount?: number }>().props;
     const [search, setSearch] = useState(filters.q || '');
     const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
+    const [isAutoRefreshing, setIsAutoRefreshing] = useState(true);
+    const [isReloading, setIsReloading] = useState(false);
+    const [lastKnownTotal, setLastKnownTotal] = useState<number>(orders.total);
+    const [lastKnownTopId, setLastKnownTopId] = useState<number | null>(orders.data[0]?.id ?? null);
+    const [newOrderAlert, setNewOrderAlert] = useState<{ invoice: string; count: number } | null>(null);
+    const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') {
+            try {
+                return localStorage.getItem('admin_order_sound') !== 'false';
+            } catch {
+                return true;
+            }
+        }
+        return true;
+    });
+
+    const toggleSound = () => {
+        setSoundEnabled((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem('admin_order_sound', String(next));
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    };
+
+    // Play clean synthesized chime via Web Audio API without needing external mp3 files
+    const playOrderChime = useCallback(() => {
+        try {
+            const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext;
+            if (!AudioContextClass) return;
+            const ctx = new AudioContextClass();
+            if (ctx.state === 'suspended') {
+                ctx.resume();
+            }
+
+            const now = ctx.currentTime;
+            // Tone 1 (G5 784Hz)
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(784, now);
+            gain1.gain.setValueAtTime(0.12, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc1.connect(gain1);
+            gain1.connect(ctx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.45);
+
+            // Tone 2 (C6 1046.5Hz)
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1046.5, now + 0.12);
+            gain2.gain.setValueAtTime(0.15, now + 0.12);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.start(now + 0.12);
+            osc2.stop(now + 0.65);
+        } catch {
+            // Audio context restricted or unavailable
+        }
+    }, []);
+
+    const performReload = useCallback(() => {
+        const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+        const isUserTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+        if (isUserTyping) return;
+
+        setIsReloading(true);
+        router.reload({
+            only: ['orders', 'verifyingCount'],
+            onFinish: () => {
+                setIsReloading(false);
+            },
+        });
+    }, []);
+
+    // 10s auto-refresh interval
+    useEffect(() => {
+        if (!isAutoRefreshing) return;
+
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                performReload();
+            }
+        }, 10000);
+
+        return () => clearInterval(intervalId);
+    }, [isAutoRefreshing, performReload]);
+
+    // Instant reload when tab becomes active again
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && isAutoRefreshing) {
+                performReload();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [isAutoRefreshing, performReload]);
+
+    // Detect new incoming orders and trigger alert & chime
+    useEffect(() => {
+        const currentTopId = orders.data[0]?.id ?? null;
+        const currentTotal = orders.total;
+
+        if (lastKnownTopId !== null && currentTopId !== null && currentTopId > lastKnownTopId) {
+            const addedCount = Math.max(1, currentTotal - lastKnownTotal);
+            setNewOrderAlert({
+                invoice: orders.data[0]?.invoice_code || '',
+                count: addedCount,
+            });
+            if (soundEnabled) {
+                playOrderChime();
+            }
+        }
+
+        setLastKnownTopId(currentTopId);
+        setLastKnownTotal(currentTotal);
+    }, [orders.data, orders.total, soundEnabled, playOrderChime]);
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
@@ -142,13 +271,78 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
 
     return (
         <AdminLayout>
-            <Head title="Kelola Order - Admin" />
+            <Head title={typeof verifyingCount === 'number' && verifyingCount > 0 ? `(${verifyingCount}) Kelola Order - Admin` : 'Kelola Order - Admin'} />
 
             <div className="space-y-4">
                 <PageHeader
                     title="Daftar Pesanan"
                     description={`Total ${orders.total} pesanan tercatat. Pesanan menunggu verifikasi diprioritaskan di atas.`}
-                />
+                >
+                    <div className="flex items-center gap-2">
+                        {/* Live Auto-Refresh Indicator / Toggle */}
+                        <button
+                            type="button"
+                            onClick={() => setIsAutoRefreshing((prev) => !prev)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
+                                isAutoRefreshing
+                                    ? 'bg-accent/10 border-accent/30 text-accent-text hover:bg-accent/20'
+                                    : 'bg-surface-2 border-border text-text-muted hover:bg-surface-hover'
+                            }`}
+                            title={isAutoRefreshing ? 'Auto-refresh aktif setiap 10 detik (klik untuk jeda)' : 'Auto-refresh dijeda (klik untuk aktifkan)'}
+                        >
+                            <span className={`w-2 h-2 rounded-full ${isAutoRefreshing ? 'bg-accent animate-pulse' : 'bg-text-muted'}`} />
+                            <span>{isAutoRefreshing ? 'Live (10d)' : 'Jeda'}</span>
+                        </button>
+
+                        {/* Sound Toggle Button */}
+                        <button
+                            type="button"
+                            onClick={toggleSound}
+                            className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${
+                                soundEnabled
+                                    ? 'bg-surface-2 border-border text-text hover:bg-surface-hover'
+                                    : 'bg-surface-2 border-border text-text-muted hover:bg-surface-hover opacity-60'
+                            }`}
+                            title={soundEnabled ? 'Suara notifikasi aktif saat ada pesanan baru (klik untuk matikan)' : 'Suara notifikasi mati (klik untuk bunyikan)'}
+                            aria-label="Toggle suara notifikasi"
+                        >
+                            {soundEnabled ? <Volume2 className="w-4 h-4 text-accent-text" /> : <VolumeX className="w-4 h-4" />}
+                        </button>
+
+                        {/* Manual Refresh Button */}
+                        <button
+                            type="button"
+                            onClick={performReload}
+                            disabled={isReloading}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-text text-xs font-semibold rounded-md border border-border transition-colors cursor-pointer disabled:opacity-60"
+                            title="Segarkan daftar pesanan sekarang"
+                        >
+                            <RefreshCw className={`w-3.5 h-3.5 text-text-2 ${isReloading ? 'animate-spin text-accent-text' : ''}`} />
+                            <span>Segarkan</span>
+                        </button>
+                    </div>
+                </PageHeader>
+
+                {/* New Order Alert Banner */}
+                {newOrderAlert && (
+                    <div className="p-3 bg-accent/15 border border-accent/40 rounded-lg flex items-center justify-between text-xs text-text animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-2.5 h-2.5 rounded-full bg-accent animate-ping shrink-0" />
+                            <span className="font-bold text-accent-text shrink-0">Pesanan Baru Masuk!</span>
+                            <span className="text-text-2 truncate">
+                                Invoice <span className="font-mono font-bold text-text">#{newOrderAlert.invoice}</span> telah masuk dan langsung dimuat ke daftar pesanan.
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setNewOrderAlert(null)}
+                            className="text-text-muted hover:text-text p-1 rounded cursor-pointer shrink-0 ml-2"
+                            title="Tutup pemberitahuan"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
 
                 {/* Filters & Search */}
                 <div className="bg-surface border border-border rounded-md p-3 space-y-3">

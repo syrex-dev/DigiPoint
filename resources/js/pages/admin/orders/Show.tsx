@@ -121,6 +121,34 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
         };
     }, [isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen]);
 
+    // 10s auto-refresh if order is in active state (PENDING, VERIFYING)
+    useEffect(() => {
+        if (order.status !== 'PENDING' && order.status !== 'VERIFYING') return;
+
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen) {
+                router.reload({
+                    only: ['order', 'availableAccounts', 'verifyingCount'],
+                });
+            }
+        }, 10000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen) {
+                router.reload({
+                    only: ['order', 'availableAccounts', 'verifyingCount'],
+                });
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [order.status, order.id, isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen, isRevokeOpen]);
+
     const formatRupiah = (val: number) => {
         return new Intl.NumberFormat('id-ID', {
             style: 'currency',

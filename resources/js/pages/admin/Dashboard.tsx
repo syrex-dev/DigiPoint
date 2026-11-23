@@ -1,5 +1,5 @@
-import React from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { StatCard } from '@/components/admin/StatCard';
@@ -10,7 +10,8 @@ import {
     ArrowRight, 
     FileText,
     Image as ImageIcon,
-    ShoppingBag
+    ShoppingBag,
+    RefreshCw
 } from 'lucide-react';
 
 interface VerifyingOrder {
@@ -46,6 +47,39 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ todayCounts, quota, verifyingOrders }: DashboardProps) {
+    const { verifyingCount } = usePage<{ verifyingCount?: number }>().props;
+    const [isReloading, setIsReloading] = useState(false);
+
+    const performReload = useCallback(() => {
+        setIsReloading(true);
+        router.reload({
+            only: ['todayCounts', 'quota', 'verifyingOrders', 'verifyingCount'],
+            onFinish: () => {
+                setIsReloading(false);
+            },
+        });
+    }, []);
+
+    // 10s auto-refresh on dashboard
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                performReload();
+            }
+        }, 10000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                performReload();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => {
+            clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [performReload]);
     const formatRupiah = (val: number) => {
         return new Intl.NumberFormat('id-ID', {
             style: 'currency',
@@ -61,13 +95,23 @@ export default function Dashboard({ todayCounts, quota, verifyingOrders }: Dashb
 
     return (
         <AdminLayout>
-            <Head title="Dashboard - Admin" />
+            <Head title={typeof verifyingCount === 'number' && verifyingCount > 0 ? `(${verifyingCount}) Dashboard - Admin` : 'Dashboard - Admin'} />
 
             <div className="space-y-6">
                 <PageHeader
                     title="Dashboard"
                     description="Ringkasan operasional toko, kuota sewa harian, dan antrean verifikasi."
                 >
+                    <button
+                        type="button"
+                        onClick={performReload}
+                        disabled={isReloading}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-text text-xs font-semibold rounded-md border border-border transition-colors cursor-pointer disabled:opacity-60"
+                        title="Segarkan data dashboard"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 text-text-2 ${isReloading ? 'animate-spin text-accent-text' : ''}`} />
+                        <span>Segarkan</span>
+                    </button>
                     <Link
                         href="/admin/orders"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-text text-xs font-medium rounded-md border border-border transition-colors cursor-pointer"

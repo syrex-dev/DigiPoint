@@ -102,6 +102,21 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         };
     }, [isMobileMenuOpen]);
 
+    // Global background sync for verifying count on other admin pages
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                if (!url.startsWith('/admin/orders') && url !== '/admin') {
+                    router.reload({
+                        only: ['verifyingCount'],
+                    });
+                }
+            }
+        }, 15000);
+
+        return () => clearInterval(intervalId);
+    }, [url]);
+
     const navGroups = [
         {
             title: 'Operasional',
