@@ -100,19 +100,7 @@ export default function ProductShow({
         return min === Infinity ? null : min;
     }, [rentVariants]);
 
-    // Auto-select first variant on initial load or tab change if available
-    useEffect(() => {
-        if (tabVariants.length > 0 && !selectedVariant) {
-            const firstAvailable = tabVariants.find((v) => {
-                if (v.type === 'RENT') {
-                    return product.available_rent_stock > 0 || v.delivery_type !== 'STOCK';
-                }
-                const isStock = v.delivery_type === 'STOCK' || !v.delivery_type;
-                return !isStock || product.available_buy_stock > 0;
-            }) || tabVariants[0];
-            setSelectedVariant(firstAvailable);
-        }
-    }, [selectedTab, tabVariants]);
+
 
     // Stock availability badge
     const totalStock = product.available_rent_stock + product.available_buy_stock;
@@ -181,16 +169,7 @@ export default function ProductShow({
     }, [isSubmitting]);
 
     const handleOpenCheckout = () => {
-        if (!selectedVariant && tabVariants.length > 0) {
-            const available = tabVariants.find((v) => {
-                if (v.type === 'RENT') {
-                    return product.available_rent_stock > 0 || v.delivery_type !== 'STOCK';
-                }
-                const isStock = v.delivery_type === 'STOCK' || !v.delivery_type;
-                return !isStock || product.available_buy_stock > 0;
-            }) || tabVariants[0];
-            setSelectedVariant(available);
-        }
+        if (!selectedVariant) return;
         setIsCheckoutModalOpen(true);
     };
 
@@ -229,10 +208,14 @@ export default function ProductShow({
     };
 
     // Current active variant for price display
-    const activeVariant = selectedVariant || tabVariants[0] || null;
-    const isOutOfStock = selectedTab === 'RENT'
-        ? (activeVariant?.delivery_type === 'STOCK' || !activeVariant?.delivery_type ? product.available_rent_stock === 0 : false)
-        : (activeVariant?.delivery_type === 'STOCK' || !activeVariant?.delivery_type ? product.available_buy_stock === 0 : false);
+    const activeVariant = selectedVariant;
+    const isOutOfStock = Boolean(
+        activeVariant && (
+            selectedTab === 'RENT'
+                ? (activeVariant.delivery_type === 'STOCK' || !activeVariant.delivery_type ? product.available_rent_stock === 0 : false)
+                : (activeVariant.delivery_type === 'STOCK' || !activeVariant.delivery_type ? product.available_buy_stock === 0 : false)
+        )
+    );
 
     return (
         <PublicLayout storeName={storeName} isProductPage={true}>
@@ -464,13 +447,13 @@ export default function ProductShow({
                                 <div>
                                     <span className="text-xs text-text-2 font-medium">Paket Terpilih:</span>
                                     <h3 className="text-sm font-bold text-text mt-0.5">
-                                        {activeVariant ? activeVariant.name : 'Pilih paket di atas'}
+                                        {activeVariant ? activeVariant.name : 'Belum memilih paket'}
                                     </h3>
                                 </div>
                                 <div className="text-right">
                                     <span className="text-xs text-text-2 font-medium block">Total Biaya:</span>
                                     <span className="font-mono text-xl font-bold text-accent-text tabular-nums">
-                                        {activeVariant ? formatRupiah(activeVariant.price) : 'Rp 0'}
+                                        {activeVariant ? formatRupiah(activeVariant.price) : '-'}
                                     </span>
                                 </div>
                             </div>
@@ -479,11 +462,13 @@ export default function ProductShow({
                                 type="button"
                                 variant="primary"
                                 size="lg"
-                                disabled={isOutOfStock || !activeVariant}
+                                disabled={!activeVariant || isOutOfStock}
                                 onClick={handleOpenCheckout}
                                 className="w-full h-12 text-sm font-bold shadow-xs cursor-pointer"
                             >
-                                {isOutOfStock
+                                {!activeVariant
+                                    ? 'Pilih Paket Terlebih Dahulu'
+                                    : isOutOfStock
                                     ? 'Stok Tidak Tersedia'
                                     : 'Beli Sekarang'}
                             </Button>
@@ -520,10 +505,10 @@ export default function ProductShow({
                     <div className="max-w-md mx-auto flex items-center justify-between gap-3">
                         <div className="min-w-0">
                             <span className="text-[11px] text-text-2 block truncate">
-                                {activeVariant ? activeVariant.name : 'Pilih Paket'}
+                                {activeVariant ? activeVariant.name : 'Pilih paket di atas'}
                             </span>
                             <span className="font-mono text-base font-bold text-accent-text tabular-nums">
-                                {activeVariant ? formatRupiah(activeVariant.price) : 'Rp 0'}
+                                {activeVariant ? formatRupiah(activeVariant.price) : '-'}
                             </span>
                         </div>
 
@@ -531,11 +516,13 @@ export default function ProductShow({
                             type="button"
                             variant="primary"
                             size="default"
-                            disabled={isOutOfStock || !activeVariant}
+                            disabled={!activeVariant || isOutOfStock}
                             onClick={handleOpenCheckout}
                             className="px-5 font-bold text-xs h-10 shadow-xs cursor-pointer shrink-0"
                         >
-                            {isOutOfStock
+                            {!activeVariant
+                                ? 'Pilih Paket'
+                                : isOutOfStock
                                 ? 'Habis'
                                 : 'Beli Sekarang'}
                         </Button>
