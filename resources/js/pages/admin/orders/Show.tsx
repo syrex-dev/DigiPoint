@@ -19,7 +19,13 @@ import {
     CreditCard,
     Key,
     History,
-    ShieldAlert
+    ShieldAlert,
+    Send,
+    ExternalLink,
+    Link as LinkIcon,
+    CheckCircle2,
+    Mail,
+    Sparkles
 } from 'lucide-react';
 
 interface AccountUnit {
@@ -47,6 +53,13 @@ interface OrderDetail {
     variant_id: number;
     variant_name: string;
     order_type: string;
+    delivery_type?: 'STOCK' | 'INVITE' | 'MANUAL' | string;
+    fulfillment_status?: string | null;
+    fulfillment_status_label?: string | null;
+    delivery_link?: string | null;
+    delivery_message?: string | null;
+    delivery_instructions?: string | null;
+    fulfilled_at?: string | null;
     duration_hours?: number | null;
     customer_phone: string;
     customer_note?: string | null;
@@ -78,6 +91,20 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
     // Modal states
     const [isApproveOpen, setIsApproveOpen] = useState(false);
     const [selectedAccountId, setSelectedAccountId] = useState<number | ''>('');
+    const [deliveryLink, setDeliveryLink] = useState(order.delivery_link || '');
+    const [deliveryMessage, setDeliveryMessage] = useState(order.delivery_message || '');
+    const [fulfillmentStatus, setFulfillmentStatus] = useState<string>(
+        order.fulfillment_status || (order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE')
+    );
+
+    // Fulfillment update modal states
+    const [isFulfillOpen, setIsFulfillOpen] = useState(false);
+    const [fulfillLink, setFulfillLink] = useState(order.delivery_link || '');
+    const [fulfillMessage, setFulfillMessage] = useState(order.delivery_message || '');
+    const [fulfillStatus, setFulfillStatus] = useState<string>(
+        order.fulfillment_status || (order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE')
+    );
+
     const [isRejectOpen, setIsRejectOpen] = useState(false);
     const [rejectReason, setRejectReason] = useState('');
     const [isReactivateOpen, setIsReactivateOpen] = useState(false);
@@ -105,10 +132,11 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                 setIsReactivateOpen(false);
                 setIsReplaceAccountOpen(false);
                 setIsRevokeOpen(false);
+                setIsFulfillOpen(false);
             }
         };
 
-        if (isApproveOpen || isRejectOpen || isReactivateOpen || isReplaceAccountOpen || isRevokeOpen) {
+        if (isApproveOpen || isRejectOpen || isReactivateOpen || isReplaceAccountOpen || isRevokeOpen || isFulfillOpen) {
             document.addEventListener('keydown', handleKeyDown);
             document.body.style.overflow = 'hidden';
         } else {
@@ -119,14 +147,14 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
             document.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = '';
         };
-    }, [isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen]);
+    }, [isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen, isRevokeOpen, isFulfillOpen]);
 
     // 10s auto-refresh if order is in active state (PENDING, VERIFYING)
     useEffect(() => {
         if (order.status !== 'PENDING' && order.status !== 'VERIFYING') return;
 
         const intervalId = setInterval(() => {
-            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen) {
+            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen && !isFulfillOpen) {
                 router.reload({
                     only: ['order', 'availableAccounts', 'verifyingCount'],
                 });
@@ -134,7 +162,7 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
         }, 10000);
 
         const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen) {
+            if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen && !isFulfillOpen) {
                 router.reload({
                     only: ['order', 'availableAccounts', 'verifyingCount'],
                 });
@@ -147,7 +175,7 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
             clearInterval(intervalId);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [order.status, order.id, isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen, isRevokeOpen]);
+    }, [order.status, order.id, isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen, isRevokeOpen, isFulfillOpen]);
 
     const formatRupiah = (val: number) => {
         return new Intl.NumberFormat('id-ID', {
@@ -183,10 +211,27 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
         setIsSubmitting(true);
         router.post(`/admin/orders/${order.id}/approve`, {
             account_id: selectedAccountId || undefined,
+            delivery_link: deliveryLink.trim() || undefined,
+            delivery_message: deliveryMessage.trim() || undefined,
+            fulfillment_status: fulfillmentStatus || undefined,
         }, {
             onFinish: () => {
                 setIsSubmitting(false);
                 setIsApproveOpen(false);
+            },
+        });
+    };
+
+    const handleFulfill = () => {
+        setIsSubmitting(true);
+        router.post(`/admin/orders/${order.id}/fulfill`, {
+            delivery_link: fulfillLink.trim() || undefined,
+            delivery_message: fulfillMessage.trim() || undefined,
+            fulfillment_status: fulfillStatus,
+        }, {
+            onFinish: () => {
+                setIsSubmitting(false);
+                setIsFulfillOpen(false);
             },
         });
     };
@@ -366,12 +411,24 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                     type="button"
                                     onClick={() => {
                                         setSelectedAccountId(order.account?.id || '');
+                                        setDeliveryLink(order.delivery_link || '');
+                                        setDeliveryMessage(order.delivery_message || '');
+                                        setFulfillmentStatus(
+                                            order.fulfillment_status ||
+                                            (order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE')
+                                        );
                                         setIsApproveOpen(true);
                                     }}
                                     className="px-3.5 py-2 bg-accent text-on-accent hover:bg-accent-hover text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                     <Check className="w-4 h-4" />
-                                    <span>Approve (Kirim Akun)</span>
+                                    <span>
+                                        {order.delivery_type === 'INVITE'
+                                            ? 'Approve & Kirim Undangan/Link'
+                                            : order.delivery_type === 'MANUAL'
+                                            ? 'Approve & Kirim Produk'
+                                            : 'Approve (Kirim Akun)'}
+                                    </span>
                                 </button>
 
                                 <button
@@ -409,6 +466,24 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
 
                         {order.status === 'PAID' && (
                             <>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setFulfillLink(order.delivery_link || '');
+                                        setFulfillMessage(order.delivery_message || '');
+                                        setFulfillStatus(
+                                            order.fulfillment_status ||
+                                            (order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE')
+                                        );
+                                        setIsFulfillOpen(true);
+                                    }}
+                                    className="px-3.5 py-2 bg-accent/15 hover:bg-accent/25 text-accent-text border border-accent/40 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    title="Kirim atau perbarui link aktivasi dan catatan untuk pembeli"
+                                >
+                                    <Send className="w-4 h-4" />
+                                    <span>Kirim / Update Pengiriman</span>
+                                </button>
+
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -621,6 +696,157 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                             </div>
                         </div>
 
+                        {/* Status & Pengiriman Pesanan (Fulfillment) Card */}
+                        <div className="bg-surface border border-border rounded-md p-4 space-y-4">
+                            <div className="flex items-center justify-between border-b border-border pb-2">
+                                <h2 className="text-xs font-bold uppercase tracking-wider text-text-2 flex items-center gap-1.5">
+                                    <Send className="w-3.5 h-3.5 text-accent-text" />
+                                    <span>Status & Pengiriman Pesanan (Fulfillment)</span>
+                                </h2>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-2 border border-border text-text-2">
+                                        Tipe: {order.delivery_type || 'STOCK'}
+                                    </span>
+                                    {order.status === 'PAID' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setFulfillLink(order.delivery_link || '');
+                                                setFulfillMessage(order.delivery_message || '');
+                                                setFulfillStatus(order.fulfillment_status || (order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE'));
+                                                setIsFulfillOpen(true);
+                                            }}
+                                            className="text-[11px] font-medium text-accent-text hover:underline flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <Send className="w-3 h-3" />
+                                            <span>Perbarui Pengiriman</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                <div>
+                                    <span className="text-text-2 block mb-1">Status Pengiriman:</span>
+                                    <div>
+                                        {order.fulfillment_status === 'ACTIVE' && (
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-accent/10 text-accent-text border border-accent/30">
+                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                <span>{order.fulfillment_status_label || 'Aktif'}</span>
+                                            </span>
+                                        )}
+                                        {order.fulfillment_status === 'INVITE_SENT' && (
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-info/10 text-info border border-info/30">
+                                                <Mail className="w-3.5 h-3.5" />
+                                                <span>{order.fulfillment_status_label || 'Undangan Dikirim'}</span>
+                                            </span>
+                                        )}
+                                        {order.fulfillment_status === 'DONE' && (
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-accent/10 text-accent-text border border-accent/30">
+                                                <Check className="w-3.5 h-3.5" />
+                                                <span>{order.fulfillment_status_label || 'Selesai'}</span>
+                                            </span>
+                                        )}
+                                        {(!order.fulfillment_status || order.fulfillment_status === 'AWAITING_ACTION') && (
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-warning/10 text-warning border border-warning/30">
+                                                <Clock className="w-3.5 h-3.5" />
+                                                <span>{order.fulfillment_status_label || 'Menunggu Proses Admin'}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span className="text-text-2 block mb-1">Waktu Fulfillment:</span>
+                                    <span className="font-mono text-text">
+                                        {order.fulfilled_at ? formatDate(order.fulfilled_at) : 'Belum diproses'}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Delivery Link / Activation URL */}
+                            {order.delivery_link ? (
+                                <div className="bg-surface-2 p-3 rounded-lg border border-accent/30 space-y-1.5">
+                                    <div className="flex items-center justify-between text-text-2 text-[11px]">
+                                        <span className="font-semibold text-accent-text flex items-center gap-1.5">
+                                            <LinkIcon className="w-3.5 h-3.5" />
+                                            <span>Link Aktivasi / Undangan Terkirim ke Pembeli:</span>
+                                        </span>
+                                        <span className="text-text-muted">Tampil di invoice pembeli</span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2 bg-surface p-2 rounded border border-border">
+                                        <span className="font-mono text-xs text-text truncate select-all">
+                                            {order.delivery_link}
+                                        </span>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <a
+                                                href={order.delivery_link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="p-1 rounded text-accent-text hover:bg-surface-hover flex items-center gap-1 text-[11px]"
+                                                title="Buka link di tab baru"
+                                            >
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                                <span className="hidden sm:inline">Buka</span>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopy(order.delivery_link!, 'delivery_link')}
+                                                className="p-1 rounded text-text-2 hover:text-text hover:bg-surface-hover cursor-pointer"
+                                                title="Salin link"
+                                            >
+                                                {copiedField === 'delivery_link' ? (
+                                                    <Check className="w-3.5 h-3.5 text-accent-text" />
+                                                ) : (
+                                                    <Copy className="w-3.5 h-3.5" />
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                order.delivery_type !== 'STOCK' && (
+                                    <div className="p-3 bg-surface-2/50 rounded border border-dashed border-border text-xs text-text-2 flex items-center justify-between">
+                                        <span>Belum ada link aktivasi atau tautan undangan yang dimasukkan.</span>
+                                        {order.status === 'PAID' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setFulfillLink('');
+                                                    setFulfillMessage(order.delivery_message || '');
+                                                    setFulfillStatus(order.delivery_type === 'INVITE' ? 'INVITE_SENT' : 'ACTIVE');
+                                                    setIsFulfillOpen(true);
+                                                }}
+                                                className="text-xs text-accent-text font-semibold hover:underline cursor-pointer"
+                                            >
+                                                + Tambah Link
+                                            </button>
+                                        )}
+                                    </div>
+                                )
+                            )}
+
+                            {/* Delivery Message */}
+                            {order.delivery_message && (
+                                <div className="bg-surface-2 p-3 rounded-lg border border-border space-y-1 text-xs">
+                                    <span className="font-semibold text-text text-[11px] block">
+                                        Catatan / Pesan Pengiriman untuk Pembeli:
+                                    </span>
+                                    <p className="text-text-2 whitespace-pre-line leading-relaxed">
+                                        {order.delivery_message}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Instructions for this variant */}
+                            {order.delivery_instructions && (
+                                <div className="text-[11px] text-text-muted border-t border-border/60 pt-2">
+                                    <span className="font-medium text-text-2">Panduan Varian: </span>
+                                    <span>{order.delivery_instructions}</span>
+                                </div>
+                            )}
+                        </div>
+
                         {/* Assigned Account Unit */}
                         <div className="bg-surface border border-border rounded-md p-4 space-y-3">
                             <div className="flex items-center justify-between border-b border-border pb-2">
@@ -785,52 +1011,123 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                     onClick={() => setIsApproveOpen(false)}
                 >
                     <div 
-                        className="w-full max-w-md bg-surface border border-border-strong rounded-md p-5 shadow-xl space-y-4"
+                        className="w-full max-w-lg bg-surface border border-border-strong rounded-md p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h3 className="text-sm font-bold text-text">
-                            Konfirmasi Approve & Kirim Akun
+                        <h3 className="text-sm font-bold text-text flex items-center gap-2">
+                            <Check className="w-4 h-4 text-accent-text" />
+                            <span>
+                                {order.delivery_type === 'INVITE'
+                                    ? 'Konfirmasi Approve & Kirim Undangan/Link'
+                                    : order.delivery_type === 'MANUAL'
+                                    ? 'Konfirmasi Approve & Kirim Produk Manual'
+                                    : 'Konfirmasi Approve & Kirim Akun'}
+                            </span>
                         </h3>
                         <p className="text-xs text-text-2">
-                            Pembayaran untuk pesanan <strong className="text-text font-mono">{order.invoice_code}</strong> akan ditandai Lunas (PAID). Kredensial akun akan diaktifkan dan dikirim ke pembeli.
+                            Pembayaran untuk pesanan <strong className="text-text font-mono">{order.invoice_code}</strong> akan ditandai Lunas (PAID).
+                            {order.delivery_type === 'INVITE' && ' Masukkan tautan link aktivasi/undangan keluarga YouTube untuk pembeli.'}
+                            {order.delivery_type === 'MANUAL' && ' Masukkan detail link atau instruksi pengiriman manual untuk pembeli.'}
+                            {order.delivery_type === 'STOCK' && ' Kredensial akun akan diaktifkan dan dikirim langsung ke pembeli.'}
                         </p>
 
-                        {/* Unit selector for swap */}
-                        <div className="space-y-1.5 text-xs">
-                            <label className="font-medium text-text block">
-                                Unit Akun yang Diberikan:
-                            </label>
-                            {availableAccounts.length === 0 ? (
-                                <p className="text-text-2 italic text-[11px]">
-                                    Tetap memakai unit #{order.account?.id} (tidak ada unit alternatif yang tersedia).
-                                </p>
-                            ) : (
-                                <InAppSelect
-                                    value={String(selectedAccountId)}
-                                    onChange={(val) => setSelectedAccountId(Number(val))}
-                                    options={[
-                                        ...(order.account
-                                            ? [{ value: String(order.account.id), label: `Unit Saat Ini #${order.account.id}` }]
-                                            : []),
-                                        ...availableAccounts
-                                            .filter((a) => a.id !== order.account?.id)
-                                            .map((acc) => ({
-                                                value: String(acc.id),
-                                                label: `Ganti ke Unit #${acc.id} ${acc.note ? `(${acc.note})` : ''}`,
-                                            })),
-                                    ]}
-                                    searchable={availableAccounts.length > 5}
-                                    searchPlaceholder="Cari unit akun..."
-                                    fullWidth
-                                />
-                            )}
-                        </div>
+                        {/* If INVITE or MANUAL: render Delivery Link input */}
+                        {order.delivery_type !== 'STOCK' && (
+                            <div className="space-y-3 pt-1 border-t border-border">
+                                <div className="space-y-1 text-xs">
+                                    <label className="font-semibold text-text block">
+                                        {order.delivery_type === 'INVITE' ? 'Link Aktivasi / Undangan (Google Family / Invite Link):' : 'Link Pengiriman (Opsional):'}
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={deliveryLink}
+                                        onChange={(e) => setDeliveryLink(e.target.value)}
+                                        placeholder={order.delivery_type === 'INVITE' ? 'https://families.google.com/join/...' : 'https://...'}
+                                        className="w-full p-2.5 text-xs bg-surface-2 border border-border rounded text-text placeholder:text-text-muted focus:outline-none focus:border-accent"
+                                    />
+                                    <p className="text-[11px] text-text-muted">
+                                        Link ini akan langsung muncul dengan tombol &quot;Buka Link Aktivasi&quot; di invoice pembeli.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-1 text-xs">
+                                    <label className="font-semibold text-text block">
+                                        Pesan Pengiriman / Catatan Admin untuk Pembeli:
+                                    </label>
+                                    <textarea
+                                        value={deliveryMessage}
+                                        onChange={(e) => setDeliveryMessage(e.target.value)}
+                                        rows={2}
+                                        placeholder="Contoh: Undangan sudah dikirim ke email pembeli. Silakan klik terima dan nikmati YouTube Premium..."
+                                        className="w-full p-2.5 text-xs bg-surface-2 border border-border rounded text-text placeholder:text-text-muted focus:outline-none focus:border-accent resize-none"
+                                    />
+                                </div>
+
+                                <div className="space-y-1 text-xs">
+                                    <label className="font-semibold text-text block">
+                                        Status Fulfillment:
+                                    </label>
+                                    <InAppSelect
+                                        value={fulfillmentStatus}
+                                        onChange={(val) => setFulfillmentStatus(val)}
+                                        options={
+                                            order.delivery_type === 'INVITE'
+                                                ? [
+                                                      { value: 'INVITE_SENT', label: 'Undangan Terkirim (Menunggu Pembeli Terima)' },
+                                                      { value: 'ACTIVE', label: 'Layanan Aktif' },
+                                                      { value: 'DONE', label: 'Selesai Penuh' },
+                                                  ]
+                                                : [
+                                                      { value: 'ACTIVE', label: 'Layanan Aktif' },
+                                                      { value: 'DONE', label: 'Selesai' },
+                                                      { value: 'AWAITING_ACTION', label: 'Menunggu Proses Tambahan' },
+                                                  ]
+                                        }
+                                        fullWidth
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Unit selector for swap if STOCK or if accounts available */}
+                        {(order.delivery_type === 'STOCK' || availableAccounts.length > 0) && (
+                            <div className="space-y-1.5 text-xs pt-1 border-t border-border">
+                                <label className="font-medium text-text block">
+                                    Unit Akun yang Diberikan {order.delivery_type !== 'STOCK' && '(Opsional)'}:
+                                </label>
+                                {availableAccounts.length === 0 ? (
+                                    <p className="text-text-2 italic text-[11px]">
+                                        {order.account ? `Tetap memakai unit #${order.account.id}` : 'Tidak ada unit stok yang tersedia (fulfillment via link/manual).'}
+                                    </p>
+                                ) : (
+                                    <InAppSelect
+                                        value={String(selectedAccountId)}
+                                        onChange={(val) => setSelectedAccountId(Number(val))}
+                                        options={[
+                                            ...(order.delivery_type !== 'STOCK' ? [{ value: '', label: 'Tanpa Unit Akun (Hanya Link/Pesan)' }] : []),
+                                            ...(order.account
+                                                ? [{ value: String(order.account.id), label: `Unit Saat Ini #${order.account.id}` }]
+                                                : []),
+                                            ...availableAccounts
+                                                .filter((a) => a.id !== order.account?.id)
+                                                .map((acc) => ({
+                                                    value: String(acc.id),
+                                                    label: `Ganti ke Unit #${acc.id} ${acc.note ? `(${acc.note})` : ''}`,
+                                                })),
+                                        ]}
+                                        searchable={availableAccounts.length > 5}
+                                        searchPlaceholder="Cari unit akun..."
+                                        fullWidth
+                                    />
+                                )}
+                            </div>
+                        )}
 
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                             <button
                                 type="button"
                                 onClick={() => setIsApproveOpen(false)}
-                                className="px-3 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                                className="px-3.5 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
                                 disabled={isSubmitting}
                             >
                                 Batal
@@ -841,7 +1138,13 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                 disabled={isSubmitting}
                                 className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold rounded transition-colors cursor-pointer"
                             >
-                                {isSubmitting ? 'Memproses...' : 'Setujui & Kirim Akun'}
+                                {isSubmitting
+                                    ? 'Memproses...'
+                                    : order.delivery_type === 'INVITE'
+                                    ? 'Setujui & Kirim Undangan'
+                                    : order.delivery_type === 'MANUAL'
+                                    ? 'Setujui & Kirim Produk'
+                                    : 'Setujui & Kirim Akun'}
                             </button>
                         </div>
                     </div>
@@ -1121,6 +1424,104 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                             >
                                 <ShieldAlert className="w-3.5 h-3.5" />
                                 <span>{isSubmitting ? 'Memproses...' : 'Cabut Akses Sekarang'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal: Fulfill / Update Delivery */}
+            {isFulfillOpen && (
+                <div 
+                    className="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4"
+                    onClick={() => setIsFulfillOpen(false)}
+                >
+                    <div 
+                        className="w-full max-w-md bg-surface border border-border-strong rounded-md p-5 shadow-xl space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-border pb-2">
+                            <h3 className="text-sm font-bold text-text flex items-center gap-1.5">
+                                <Send className="w-4 h-4 text-accent-text" />
+                                <span>Kirim / Update Pengiriman Pesanan</span>
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setIsFulfillOpen(false)}
+                                className="p-1 rounded text-text-2 hover:text-text cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        
+                        <p className="text-xs text-text-2">
+                            Perbarui link aktivasi, catatan petunjuk, atau status pemenuhan untuk pesanan <strong className="text-text font-mono">{order.invoice_code}</strong>. Pembeli akan melihat perubahan ini secara real-time.
+                        </p>
+
+                        <div className="space-y-3 text-xs">
+                            <div className="space-y-1">
+                                <label className="font-semibold text-text block">
+                                    Link Aktivasi / Undangan:
+                                </label>
+                                <input
+                                    type="url"
+                                    value={fulfillLink}
+                                    onChange={(e) => setFulfillLink(e.target.value)}
+                                    placeholder="https://families.google.com/join/... atau link aktivasi"
+                                    className="w-full p-2.5 text-xs bg-surface-2 border border-border rounded text-text placeholder:text-text-muted focus:outline-none focus:border-accent"
+                                />
+                                <span className="text-[11px] text-text-muted">
+                                    Pembeli dapat langsung mengklik tombol buka tautan dari invoice mereka.
+                                </span>
+                            </div>
+
+                            <div className="space-y-1">
+                                <label className="font-semibold text-text block">
+                                    Pesan Pengiriman / Catatan untuk Pembeli:
+                                </label>
+                                <textarea
+                                    value={fulfillMessage}
+                                    onChange={(e) => setFulfillMessage(e.target.value)}
+                                    rows={3}
+                                    placeholder="Contoh: Undangan telah dikirim ke email YouTube Anda. Pastikan klik terima dan gunakan browser Chrome..."
+                                    className="w-full p-2.5 text-xs bg-surface-2 border border-border rounded text-text placeholder:text-text-muted focus:outline-none focus:border-accent resize-none"
+                                />
+                            </div>
+
+                            <div className="space-y-1">
+                                <label className="font-semibold text-text block">
+                                    Status Fulfillment:
+                                </label>
+                                <InAppSelect
+                                    value={fulfillStatus}
+                                    onChange={(val) => setFulfillStatus(val)}
+                                    options={[
+                                        { value: 'INVITE_SENT', label: 'Undangan Dikirim (INVITE_SENT)' },
+                                        { value: 'ACTIVE', label: 'Aktif Berlangganan (ACTIVE)' },
+                                        { value: 'DONE', label: 'Selesai Penuh (DONE)' },
+                                        { value: 'AWAITING_ACTION', label: 'Menunggu Proses (AWAITING_ACTION)' },
+                                    ]}
+                                    fullWidth
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                            <button
+                                type="button"
+                                onClick={() => setIsFulfillOpen(false)}
+                                className="px-3.5 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                                disabled={isSubmitting}
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleFulfill}
+                                disabled={isSubmitting}
+                                className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold rounded transition-colors cursor-pointer"
+                            >
+                                {isSubmitting ? 'Menyimpan...' : 'Simpan & Kirim'}
                             </button>
                         </div>
                     </div>

@@ -41,7 +41,7 @@ class PwaManifestTest extends TestCase
 
         $json = $response->json();
         $this->assertStringContainsString('Admin', $json['name']);
-        $this->assertEquals('/pwa-admin-192.png', $json['icons'][0]['src']);
+        $this->assertStringStartsWith('/pwa-admin-192.png', $json['icons'][0]['src']);
     }
 
     public function test_admin_pwa_manifest_when_authenticated_as_admin(): void

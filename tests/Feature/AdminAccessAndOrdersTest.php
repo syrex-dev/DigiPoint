@@ -543,4 +543,44 @@ class AdminAccessAndOrdersTest extends TestCase
         $this->assertTrue(array_key_exists('verifyingCount', $adminResponse->original->getData()['page']['props']));
         $this->assertEquals(2, $adminResponse->original->getData()['page']['props']['verifyingCount']);
     }
+
+    public function test_admin_can_approve_order_with_delivery_link_and_message(): void
+    {
+        $order = $this->createOrder(OrderStatus::VERIFYING);
+
+        $response = $this->actingAs($this->adminUser)
+            ->post("/admin/orders/{$order->id}/approve", [
+                'delivery_link' => 'https://families.google.com/join/test-token-123',
+                'delivery_message' => 'Silakan klik link aktivasi Google Family di atas.',
+                'fulfillment_status' => 'INVITE_SENT',
+            ]);
+
+        $response->assertRedirect();
+
+        $order->refresh();
+        $this->assertEquals(OrderStatus::PAID, $order->status);
+        $this->assertEquals('https://families.google.com/join/test-token-123', $order->delivery_link);
+        $this->assertEquals('Silakan klik link aktivasi Google Family di atas.', $order->delivery_message);
+        $this->assertEquals('INVITE_SENT', $order->fulfillment_status->value);
+        $this->assertNotNull($order->fulfilled_at);
+    }
+
+    public function test_admin_can_fulfill_order_at_any_time(): void
+    {
+        $order = $this->createOrder(OrderStatus::PAID);
+
+        $response = $this->actingAs($this->adminUser)
+            ->post("/admin/orders/{$order->id}/fulfill", [
+                'delivery_link' => 'https://families.google.com/join/updated-token-456',
+                'delivery_message' => 'Link aktivasi telah diperbarui.',
+                'fulfillment_status' => 'ACTIVE',
+            ]);
+
+        $response->assertRedirect();
+
+        $order->refresh();
+        $this->assertEquals('https://families.google.com/join/updated-token-456', $order->delivery_link);
+        $this->assertEquals('Link aktivasi telah diperbarui.', $order->delivery_message);
+        $this->assertEquals('ACTIVE', $order->fulfillment_status->value);
+    }
 }

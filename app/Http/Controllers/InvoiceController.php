@@ -156,6 +156,7 @@ class InvoiceController extends Controller
                 'delivery_instructions' => $order->variant?->delivery_instructions,
                 'eta_text' => $order->variant?->eta_text,
                 'buyer_inputs' => $order->buyer_inputs,
+                'delivery_link' => $order->delivery_link,
                 'delivery_message' => $order->delivery_message,
                 'fulfilled_at' => $order->fulfilled_at?->toIso8601String(),
                 'created_at' => $order->created_at->toIso8601String(),

@@ -26,6 +26,7 @@ class Order extends Model
         'customer_note',
         'buyer_inputs',
         'fulfillment_status',
+        'delivery_link',
         'delivery_message',
         'fulfilled_at',
         'payment_method_id',

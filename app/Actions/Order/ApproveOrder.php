@@ -21,9 +21,16 @@ class ApproveOrder
      * Updates account: BUY -> SOLD, RENT -> RENTED + rented_until.
      * Optionally swaps assigned unit if new account is provided.
      */
-    public function handle(Order $order, ?int $newAccountId = null, string $actor = 'admin:1'): Order
+    public function handle(
+        Order $order, 
+        ?int $newAccountId = null, 
+        string $actor = 'admin:1',
+        ?string $deliveryLink = null,
+        ?string $deliveryMessage = null,
+        ?string $fulfillmentStatusInput = null
+    ): Order
     {
-        return DB::transaction(function () use ($order, $newAccountId, $actor) {
+        return DB::transaction(function () use ($order, $newAccountId, $actor, $deliveryLink, $deliveryMessage, $fulfillmentStatusInput) {
             $order = Order::where('id', $order->id)->lockForUpdate()->firstOrFail();
 
             if (! $order->status->canTransitionTo(OrderStatus::PAID)) {
@@ -91,26 +98,51 @@ class ApproveOrder
 
             $from = $order->status;
             $deliveryType = $variant->delivery_type ?? DeliveryType::STOCK;
-            $fulfillmentStatus = match ($deliveryType) {
-                DeliveryType::STOCK => FulfillmentStatus::DELIVERED,
-                DeliveryType::INVITE, DeliveryType::MANUAL => FulfillmentStatus::AWAITING_ACTION,
-            };
+
+            $fulfillmentStatus = $fulfillmentStatusInput 
+                ? (is_string($fulfillmentStatusInput) ? FulfillmentStatus::tryFrom($fulfillmentStatusInput) : $fulfillmentStatusInput)
+                : null;
+
+            if (! $fulfillmentStatus) {
+                $fulfillmentStatus = match ($deliveryType) {
+                    DeliveryType::STOCK => FulfillmentStatus::DELIVERED,
+                    DeliveryType::INVITE => ! empty($deliveryLink) ? FulfillmentStatus::INVITE_SENT : FulfillmentStatus::AWAITING_ACTION,
+                    DeliveryType::MANUAL => (! empty($deliveryLink) || ! empty($deliveryMessage)) ? FulfillmentStatus::DONE : FulfillmentStatus::AWAITING_ACTION,
+                };
+            }
+
+            $isFulfilled = $deliveryType === DeliveryType::STOCK || ! empty($deliveryLink) || ! empty($deliveryMessage);
 
             $order->update([
                 'account_id' => $assignedAccount?->id,
                 'status' => OrderStatus::PAID,
                 'fulfillment_status' => $fulfillmentStatus,
-                'fulfilled_at' => $deliveryType === DeliveryType::STOCK ? $now : null,
+                'delivery_link' => $deliveryLink,
+                'delivery_message' => $deliveryMessage,
+                'fulfilled_at' => $isFulfilled ? $now : null,
                 'paid_at' => $now,
                 'access_starts_at' => $now,
                 'access_expires_at' => $variant->duration_hours ? $accessExpiresAt : null,
             ]);
 
+            $eventNote = 'Pembayaran diverifikasi.';
+            if ($deliveryType === DeliveryType::STOCK) {
+                $eventNote = 'Pembayaran diverifikasi dan unit stok akun dikirimkan ke pembeli.';
+            } elseif ($deliveryType === DeliveryType::INVITE) {
+                $eventNote = ! empty($deliveryLink) 
+                    ? 'Pembayaran diverifikasi dan link undangan aktivasi telah dikirimkan ke pembeli.' 
+                    : 'Pembayaran diverifikasi. Menunggu admin memproses undangan aktivasi.';
+            } else {
+                $eventNote = (! empty($deliveryLink) || ! empty($deliveryMessage))
+                    ? 'Pembayaran diverifikasi dan detail pengiriman telah dikirimkan ke pembeli.'
+                    : 'Pembayaran diverifikasi. Menunggu pemrosesan manual oleh admin.';
+            }
+
             $order->events()->create([
                 'from_status' => $from,
                 'to_status' => OrderStatus::PAID,
                 'actor' => $actor,
-                'note' => 'Pembayaran diverifikasi dan produk digital dikirimkan ke pembeli.',
+                'note' => $eventNote,
             ]);
 
             return $order->fresh(['product', 'variant', 'account']);

@@ -88,6 +88,13 @@ class AdminOrderController extends Controller
                 'customer_phone' => $order->customer_phone,
                 'customer_note' => $order->customer_note,
                 'buyer_inputs' => $order->buyer_inputs,
+                'delivery_type' => $order->variant?->delivery_type?->value ?? 'STOCK',
+                'fulfillment_status' => $order->fulfillment_status?->value ?? ($order->status === OrderStatus::PAID ? 'DELIVERED' : 'AWAITING_ACTION'),
+                'fulfillment_status_label' => $order->fulfillment_status?->label() ?? ($order->status === OrderStatus::PAID ? 'Terkirim' : 'Menunggu Tindakan'),
+                'delivery_link' => $order->delivery_link,
+                'delivery_message' => $order->delivery_message,
+                'delivery_instructions' => $order->variant?->delivery_instructions,
+                'fulfilled_at' => $order->fulfilled_at?->toIso8601String(),
                 'payment_method_label' => $order->payment_method_label,
                 'base_price' => $order->base_price,
                 'unique_code' => $order->unique_code,
@@ -135,15 +142,69 @@ class AdminOrderController extends Controller
 
     public function approve(Request $request, Order $order, ApproveOrder $action): RedirectResponse
     {
-        $newAccountId = $request->input('account_id') ? (int) $request->input('account_id') : null;
+        $validated = $request->validate([
+            'account_id' => ['nullable', 'integer'],
+            'delivery_link' => ['nullable', 'string', 'max:1000'],
+            'delivery_message' => ['nullable', 'string', 'max:2000'],
+            'fulfillment_status' => ['nullable', 'string', 'in:AWAITING_ACTION,INVITE_SENT,ACTIVE,DELIVERED,DONE,ENDED'],
+        ]);
+
+        $newAccountId = ! empty($validated['account_id']) ? (int) $validated['account_id'] : null;
         $actor = 'admin:' . $request->user()->id;
 
         try {
-            $action->handle($order, $newAccountId, $actor);
+            $action->handle(
+                $order, 
+                $newAccountId, 
+                $actor,
+                $validated['delivery_link'] ?? null,
+                $validated['delivery_message'] ?? null,
+                $validated['fulfillment_status'] ?? null
+            );
             return back()->with('success', "Pesanan {$order->invoice_code} berhasil disetujui.");
         } catch (\Throwable $e) {
             return back()->withErrors(['action' => $e->getMessage()]);
         }
+    }
+
+    public function fulfill(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'delivery_link' => ['nullable', 'string', 'max:1000'],
+            'delivery_message' => ['nullable', 'string', 'max:2000'],
+            'fulfillment_status' => ['required', 'string', 'in:AWAITING_ACTION,INVITE_SENT,ACTIVE,DELIVERED,DONE,ENDED'],
+        ], [
+            'fulfillment_status.required' => 'Status pemenuhan pengiriman wajib dipilih.',
+            'fulfillment_status.in' => 'Status pemenuhan tidak valid.',
+        ]);
+
+        $actor = 'admin:' . $request->user()->id;
+
+        $order->update([
+            'delivery_link' => $validated['delivery_link'] ?? null,
+            'delivery_message' => $validated['delivery_message'] ?? null,
+            'fulfillment_status' => $validated['fulfillment_status'],
+            'fulfilled_at' => now(),
+        ]);
+
+        $statusLabel = match ($validated['fulfillment_status']) {
+            'AWAITING_ACTION' => 'Menunggu Tindakan',
+            'INVITE_SENT' => 'Undangan / Link Terkirim',
+            'ACTIVE' => 'Aktif',
+            'DELIVERED' => 'Terkirim',
+            'DONE' => 'Selesai',
+            'ENDED' => 'Berakhir',
+            default => $validated['fulfillment_status'],
+        };
+
+        $order->events()->create([
+            'from_status' => $order->status,
+            'to_status' => $order->status,
+            'actor' => $actor,
+            'note' => "Pengiriman diperbarui oleh admin. Status: {$statusLabel}." . (! empty($order->delivery_link) ? ' (Link dilampirkan)' : ''),
+        ]);
+
+        return back()->with('success', "Data pengiriman untuk pesanan {$order->invoice_code} berhasil diperbarui.");
     }
 
     public function reject(Request $request, Order $order, RejectOrder $action): RedirectResponse

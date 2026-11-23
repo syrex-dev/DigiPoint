@@ -176,6 +176,7 @@ export interface OrderInvoiceData {
     delivery_instructions?: string | null;
     eta_text?: string | null;
     buyer_inputs?: Record<string, string> | null;
+    delivery_link?: string | null;
     delivery_message?: string | null;
     fulfilled_at?: string | null;
     created_at: string;
