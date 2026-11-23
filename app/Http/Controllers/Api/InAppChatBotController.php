@@ -33,7 +33,7 @@ class InAppChatBotController extends Controller
                 'ok' => false,
                 'reply' => 'Maaf, terjadi sedikit kendala koneksi ke sistem bot. Silakan coba kembali dalam beberapa saat.',
                 'quick_replies' => [
-                    ['label' => '🔄 Coba Lagi', 'action' => 'menu_main'],
+                    ['label' => 'Coba Lagi', 'action' => 'menu_main'],
                 ],
             ], 500);
         }
