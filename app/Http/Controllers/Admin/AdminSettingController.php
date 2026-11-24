@@ -83,7 +83,13 @@ class AdminSettingController extends Controller
                 'telegram_bot_username' => $setting->telegram_bot_username,
                 'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
                 'feedback_retention_days' => (int) ($setting->feedback_retention_days ?? 30),
+                'whatsapp_bot_active' => (bool) $setting->whatsapp_bot_active,
+                'whatsapp_bot_phone' => $setting->whatsapp_bot_phone,
+                'whatsapp_auto_reply' => (bool) ($setting->whatsapp_auto_reply ?? true),
+                'whatsapp_order_notify' => (bool) ($setting->whatsapp_order_notify ?? true),
+                'whatsapp_daemon_url' => config('notify.whatsapp.daemon_url', 'http://127.0.0.1:3100'),
                 'webhook_url' => url('/telegram/webhook'),
+                'whatsapp_webhook_url' => url('/api/whatsapp/webhook'),
             ],
             'overrides' => $overrides,
             'telegramConfigured' => $telegramConfigured,
@@ -181,6 +187,8 @@ class AdminSettingController extends Controller
             'telegram_chat_id' => ! empty($validated['telegram_chat_id']) ? trim($validated['telegram_chat_id']) : null,
             'chat_support_mode' => $validated['chat_support_mode'] ?? $setting->chat_support_mode ?? 'telegram',
             'feedback_retention_days' => isset($validated['feedback_retention_days']) ? (int) $validated['feedback_retention_days'] : (int) ($setting->feedback_retention_days ?? 30),
+            'whatsapp_auto_reply' => (bool) ($request->input('whatsapp_auto_reply', true)),
+            'whatsapp_order_notify' => (bool) ($request->input('whatsapp_order_notify', true)),
         ];
 
         if ($request->has('telegram_admins')) {
@@ -626,5 +634,36 @@ class AdminSettingController extends Controller
                 'message' => 'Simulasi gagal: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    public function whatsappStatus(\App\Services\WhatsApp\WhatsAppBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        return response()->json($botService->getStatus());
+    }
+
+    public function whatsappQr(\App\Services\WhatsApp\WhatsAppBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        return response()->json($botService->getQr());
+    }
+
+    public function whatsappLogout(\App\Services\WhatsApp\WhatsAppBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        return response()->json($botService->logout());
+    }
+
+    public function whatsappTest(Request $request, \App\Services\WhatsApp\WhatsAppBotService $botService): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:30'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $setting = Setting::current();
+        $storeName = $setting->store_name ?: 'DigiPoint';
+        $message = $validated['message'] ?: "*[TEST KONEKSI WHATSAPP]*\n\nLayanan WhatsApp Bot {$storeName} terhubung normal dan berhasil mengirimkan pesan uji coba.";
+
+        $res = $botService->sendTextMessage($validated['phone'], $message);
+
+        return response()->json($res, ! empty($res['ok']) ? 200 : 400);
     }
 }

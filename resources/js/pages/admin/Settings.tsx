@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -35,6 +35,11 @@ import {
     UserCheck,
     UserPlus,
     Zap,
+    MessageSquare,
+    QrCode,
+    Smartphone,
+    LogOut,
+    ShieldCheck,
 } from 'lucide-react';
 
 interface QuotaOverride {
@@ -84,6 +89,12 @@ interface SettingsProps {
         chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
         feedback_retention_days?: number;
         webhook_url?: string;
+        whatsapp_bot_active?: boolean;
+        whatsapp_bot_phone?: string | null;
+        whatsapp_auto_reply?: boolean;
+        whatsapp_order_notify?: boolean;
+        whatsapp_daemon_url?: string;
+        whatsapp_webhook_url?: string;
     };
     overrides: QuotaOverride[];
     telegramConfigured: boolean;
@@ -116,7 +127,7 @@ const ACCENT_PRESETS = [
     },
 ] as const;
 
-type SettingsTab = 'brand' | 'operational' | 'contact' | 'appearance' | 'telegram';
+type SettingsTab = 'brand' | 'operational' | 'contact' | 'appearance' | 'telegram' | 'whatsapp';
 
 export default function AdminSettings({ settings, overrides, telegramConfigured }: SettingsProps) {
     const [activeTab, setActiveTab] = useState<SettingsTab>('brand');
@@ -160,6 +171,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_bot_username: string;
         chat_support_mode: 'telegram' | 'whatsapp' | 'both';
         feedback_retention_days: number;
+        whatsapp_auto_reply: boolean;
+        whatsapp_order_notify: boolean;
     }>({
         max_daily_rent_quota: settings.max_daily_rent_quota || 3,
         admin_whatsapp: settings.admin_whatsapp || '',
@@ -203,6 +216,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_bot_username: settings.telegram_bot_username || '',
         chat_support_mode: settings.chat_support_mode || 'telegram',
         feedback_retention_days: settings.feedback_retention_days ?? 30,
+        whatsapp_auto_reply: settings.whatsapp_auto_reply ?? true,
+        whatsapp_order_notify: settings.whatsapp_order_notify ?? true,
     });
 
     const [logoPreview, setLogoPreview] = useState<string | null>(settings.store_logo_path || null);
@@ -344,6 +359,8 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             telegram_bot_username: generalData.telegram_bot_username,
             chat_support_mode: generalData.chat_support_mode,
             feedback_retention_days: generalData.feedback_retention_days,
+            whatsapp_auto_reply: generalData.whatsapp_auto_reply ? 1 : 0,
+            whatsapp_order_notify: generalData.whatsapp_order_notify ? 1 : 0,
         };
 
         if (generalData.telegram_admin_bot_token && !generalData.telegram_admin_bot_token.includes('•')) {
@@ -564,6 +581,138 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         }
     };
 
+    // WhatsApp Bot State & Operations
+    const [waStatus, setWaStatus] = useState<{
+        connected: boolean;
+        phone: string | null;
+        name: string | null;
+        qrAvailable: boolean;
+        error: string | null;
+    } | null>(null);
+    const [waQr, setWaQr] = useState<string | null>(null);
+    const [isLoadingWaStatus, setIsLoadingWaStatus] = useState(false);
+    const [isLoadingWaQr, setIsLoadingWaQr] = useState(false);
+    const [isLoggingOutWa, setIsLoggingOutWa] = useState(false);
+    const [testWaPhone, setTestWaPhone] = useState(settings.admin_whatsapp || '');
+    const [testWaMessage, setTestWaMessage] = useState('');
+    const [isSendingTestWa, setIsSendingTestWa] = useState(false);
+    const [waFeedback, setWaFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+    const fetchWaStatus = async () => {
+        setIsLoadingWaStatus(true);
+        try {
+            const res = await fetch('/admin/settings/whatsapp/status');
+            const data = await res.json();
+            setWaStatus(data);
+            if (data.connected) {
+                setWaQr(null);
+            }
+        } catch {
+            setWaStatus({
+                connected: false,
+                phone: null,
+                name: null,
+                qrAvailable: false,
+                error: 'Tidak dapat terhubung ke daemon WhatsApp lokal.'
+            });
+        } finally {
+            setIsLoadingWaStatus(false);
+        }
+    };
+
+    const fetchWaQr = async () => {
+        setIsLoadingWaQr(true);
+        try {
+            const res = await fetch('/admin/settings/whatsapp/qr');
+            const data = await res.json();
+            if (data.ok && data.qr) {
+                setWaQr(data.qr);
+            } else if (data.connected) {
+                setWaQr(null);
+                fetchWaStatus();
+            }
+        } catch {
+            // ignore
+        } finally {
+            setIsLoadingWaQr(false);
+        }
+    };
+
+    const handleWaLogout = async () => {
+        if (!confirm('Apakah Anda yakin ingin memutus koneksi WhatsApp Bot dari perangkat ini?')) return;
+        setIsLoggingOutWa(true);
+        try {
+            const res = await fetch('/admin/settings/whatsapp/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+            });
+            const data = await res.json();
+            if (data.ok) {
+                setWaFeedback({ type: 'success', message: 'Koneksi WhatsApp berhasil diputus.' });
+                setWaStatus({ connected: false, phone: null, name: null, qrAvailable: false, error: null });
+                setWaQr(null);
+                setTimeout(() => fetchWaQr(), 2000);
+            } else {
+                setWaFeedback({ type: 'error', message: data.message || 'Gagal memutus koneksi WhatsApp.' });
+            }
+        } catch {
+            setWaFeedback({ type: 'error', message: 'Terjadi kesalahan saat memutus koneksi.' });
+        } finally {
+            setIsLoggingOutWa(false);
+        }
+    };
+
+    const handleSendTestWa = async () => {
+        if (!testWaPhone.trim()) {
+            setWaFeedback({ type: 'error', message: 'Nomor WhatsApp tujuan wajib diisi.' });
+            return;
+        }
+        setIsSendingTestWa(true);
+        setWaFeedback(null);
+        try {
+            const res = await fetch('/admin/settings/whatsapp/test', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify({
+                    phone: testWaPhone,
+                    message: testWaMessage || undefined,
+                }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+                setWaFeedback({ type: 'success', message: `Pesan uji coba berhasil terkirim ke +${testWaPhone.replace(/[^0-9]/g, '')}!` });
+            } else {
+                setWaFeedback({ type: 'error', message: data.message || 'Gagal mengirim pesan uji coba WhatsApp.' });
+            }
+        } catch {
+            setWaFeedback({ type: 'error', message: 'Gagal terhubung ke endpoint WhatsApp.' });
+        } finally {
+            setIsSendingTestWa(false);
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === 'whatsapp') {
+            fetchWaStatus();
+            fetchWaQr();
+
+            const interval = setInterval(() => {
+                fetchWaStatus();
+                if (!waStatus?.connected) {
+                    fetchWaQr();
+                }
+            }, 6000);
+
+            return () => clearInterval(interval);
+        }
+    }, [activeTab, waStatus?.connected]);
+
     // Synemax Style Tabs List
     const tabs = [
         { id: 'brand' as const, num: '1', label: 'Identitas & Brand', icon: Store },
@@ -571,6 +720,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         { id: 'contact' as const, num: '3', label: 'Kontak & CS', icon: Phone },
         { id: 'appearance' as const, num: '4', label: 'Tampilan & Banner', icon: Palette },
         { id: 'telegram' as const, num: '5', label: 'Notifikasi Telegram', icon: Send },
+        { id: 'whatsapp' as const, num: '6', label: 'Bot WhatsApp (Mandiri)', icon: MessageSquare },
     ];
 
     return (
@@ -1577,6 +1727,304 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                             <span>{webhookFeedback.message}</span>
                                         </div>
                                     )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* TAB 6: BOT WHATSAPP (MANDIRI) */}
+                {activeTab === 'whatsapp' && (
+                    <div className="space-y-6">
+                        {/* Status Gateway Header */}
+                        <div className="bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
+                            <div className="border-b border-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-sm font-bold text-text flex items-center gap-2">
+                                        <MessageSquare className="w-4 h-4 text-accent-text" />
+                                        <span>WhatsApp Bot Gateway (Mandiri / Self-Hosted)</span>
+                                    </h2>
+                                    <p className="text-xs text-text-3 mt-0.5">
+                                        Microservice WhatsApp Web Multi-Device berbasis Baileys (WebSocket murni, tanpa Chromium) yang berjalan langsung di server DigiPoint.
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    {isLoadingWaStatus ? (
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-2 text-text-3 border border-border">
+                                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                            <span>Memeriksa...</span>
+                                        </span>
+                                    ) : waStatus?.connected ? (
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent/10 text-accent-text border border-accent/20">
+                                            <CheckCircle2 className="w-3.5 h-3.5" />
+                                            <span>Terhubung (+{waStatus.phone || settings.whatsapp_bot_phone})</span>
+                                        </span>
+                                    ) : waQr ? (
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/20">
+                                            <QrCode className="w-3.5 h-3.5" />
+                                            <span>Menunggu Scan QR</span>
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/20">
+                                            <AlertTriangle className="w-3.5 h-3.5" />
+                                            <span>Daemon Disconnect</span>
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Section 1: Device Connection / QR Scanner */}
+                            {waStatus?.connected ? (
+                                <div className="bg-surface-2/60 border border-border rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0">
+                                            <Smartphone className="w-6 h-6 text-accent-text" />
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="text-sm font-bold text-text">
+                                                    +{waStatus.phone || settings.whatsapp_bot_phone}
+                                                </h3>
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-accent/15 text-accent-text">
+                                                    Aktif Siaga
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-text-3 mt-0.5">
+                                                Nama Akun: <span className="font-semibold text-text">{waStatus.name || 'DigiPoint Bot'}</span> &bull; Engine: Baileys WebSocket Multi-Device
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={fetchWaStatus}
+                                            disabled={isLoadingWaStatus}
+                                            className="cursor-pointer"
+                                        >
+                                            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isLoadingWaStatus ? 'animate-spin' : ''}`} />
+                                            <span>Segarkan Status</span>
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            onClick={handleWaLogout}
+                                            disabled={isLoggingOutWa}
+                                            className="cursor-pointer"
+                                        >
+                                            <LogOut className="w-3.5 h-3.5 mr-1.5" />
+                                            <span>Putuskan Perangkat</span>
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="bg-surface-2/40 border border-border rounded-xl p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6">
+                                    {/* QR Code Container */}
+                                    <div className="shrink-0 flex flex-col items-center gap-3">
+                                        <div className="w-56 h-56 rounded-2xl p-3 border border-border/80 shadow-md flex items-center justify-center relative overflow-hidden" style={{ backgroundColor: '#ffffff' }}>
+                                            {isLoadingWaQr && !waQr ? (
+                                                <div className="flex flex-col items-center gap-2 text-text-2">
+                                                    <RefreshCw className="w-7 h-7 animate-spin text-text-3" />
+                                                    <span className="text-xs font-semibold">Membuat QR Code...</span>
+                                                </div>
+                                            ) : waQr ? (
+                                                <img
+                                                    src={waQr}
+                                                    alt="Scan WhatsApp QR"
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            ) : (
+                                                <div className="flex flex-col items-center gap-2 text-center p-3 text-text-3">
+                                                    <AlertTriangle className="w-8 h-8 text-warning" />
+                                                    <span className="text-xs font-medium">
+                                                        {waStatus?.error || 'Menghubungkan ke daemon WhatsApp...'}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={fetchWaQr}
+                                                disabled={isLoadingWaQr}
+                                                className="cursor-pointer text-xs"
+                                            >
+                                                <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isLoadingWaQr ? 'animate-spin' : ''}`} />
+                                                <span>Perbarui QR Code</span>
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    {/* Instructions */}
+                                    <div className="space-y-4 max-w-lg">
+                                        <div>
+                                            <h3 className="text-sm font-bold text-text">
+                                                Tautkan Nomor WhatsApp Bisnis / Toko
+                                            </h3>
+                                            <p className="text-xs text-text-3 mt-1">
+                                                Scan QR code di samping menggunakan aplikasi WhatsApp pada ponsel Anda. Bot akan langsung aktif 24 jam untuk melayani pembeli secara mandiri tanpa biaya pihak ketiga.
+                                            </p>
+                                        </div>
+
+                                        <ol className="space-y-2.5 text-xs text-text-2">
+                                            <li className="flex items-start gap-2.5">
+                                                <span className="w-5 h-5 rounded-full bg-surface border border-border text-text font-bold flex items-center justify-center shrink-0 text-[11px]">
+                                                    1
+                                                </span>
+                                                <span>Buka aplikasi <strong>WhatsApp</strong> di smartphone Anda.</span>
+                                            </li>
+                                            <li className="flex items-start gap-2.5">
+                                                <span className="w-5 h-5 rounded-full bg-surface border border-border text-text font-bold flex items-center justify-center shrink-0 text-[11px]">
+                                                    2
+                                                </span>
+                                                <span>Buka menu titik tiga (Android) atau <strong>Pengaturan</strong> (iOS) &gt; pilih <strong>Perangkat Tertaut (Linked Devices)</strong>.</span>
+                                            </li>
+                                            <li className="flex items-start gap-2.5">
+                                                <span className="w-5 h-5 rounded-full bg-surface border border-border text-text font-bold flex items-center justify-center shrink-0 text-[11px]">
+                                                    3
+                                                </span>
+                                                <span>Ketuk <strong>Tautkan Perangkat</strong> lalu arahkan kamera ke QR Code di samping.</span>
+                                            </li>
+                                        </ol>
+
+                                        <div className="p-3 rounded-lg bg-surface border border-border text-[11px] text-text-3 space-y-1">
+                                            <p className="font-semibold text-text flex items-center gap-1.5">
+                                                <ShieldCheck className="w-3.5 h-3.5 text-accent-text" />
+                                                <span>Aman &amp; Hemat Resource (STB Friendly)</span>
+                                            </p>
+                                            <p>
+                                                Baileys terhubung langsung ke protokol WebSocket WhatsApp Multi-Device, hanya memakan memori RAM sekitar ~50-70MB tanpa beban browser Chromium.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Section 2: Fitur Otomasi Bot */}
+                            <div className="border-t border-border pt-5 space-y-4">
+                                <h3 className="text-xs font-bold text-text uppercase tracking-wider">
+                                    Fitur &amp; Otomasi Bot WhatsApp
+                                </h3>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="bg-surface-2/40 border border-border rounded-xl p-4 flex items-start justify-between gap-4">
+                                        <div className="space-y-1">
+                                            <div className="text-xs font-bold text-text">
+                                                Auto-Reply Cerdas 24 Jam
+                                            </div>
+                                            <p className="text-[11px] text-text-3 leading-relaxed">
+                                                Bot otomatis membalas sapaan, pengecekan nomor invoice (INV-xxx), mencatat kendala/klaim garansi pembeli, dan menampilkan FAQ.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={generalData.whatsapp_auto_reply}
+                                            onCheckedChange={(checked) => setGeneralData({ ...generalData, whatsapp_auto_reply: checked })}
+                                        />
+                                    </div>
+
+                                    <div className="bg-surface-2/40 border border-border rounded-xl p-4 flex items-start justify-between gap-4">
+                                        <div className="space-y-1">
+                                            <div className="text-xs font-bold text-text">
+                                                Notifikasi Pesanan ke Pembeli
+                                            </div>
+                                            <p className="text-[11px] text-text-3 leading-relaxed">
+                                                Otomatis kirim rincian akun, link aktivasi, dan instruksi invoice ke nomor WhatsApp pembeli saat pesanan disetujui/lunas.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={generalData.whatsapp_order_notify}
+                                            onCheckedChange={(checked) => setGeneralData({ ...generalData, whatsapp_order_notify: checked })}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Section 3: Uji Coba Kirim Pesan */}
+                            <div className="border-t border-border pt-5 space-y-4">
+                                <div>
+                                    <h3 className="text-xs font-bold text-text uppercase tracking-wider">
+                                        Uji Coba Pengiriman Pesan
+                                    </h3>
+                                    <p className="text-xs text-text-3 mt-0.5">
+                                        Kirimkan pesan WhatsApp percobaan untuk memverifikasi soket daemon Baileys berfungsi normal.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-text mb-1">
+                                            Nomor Tujuan
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={testWaPhone}
+                                            onChange={(e) => setTestWaPhone(e.target.value)}
+                                            placeholder="Contoh: 08123456789"
+                                            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                        />
+                                    </div>
+
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-xs font-semibold text-text mb-1">
+                                            Isi Pesan Uji Coba (Opsional)
+                                        </label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={testWaMessage}
+                                                onChange={(e) => setTestWaMessage(e.target.value)}
+                                                placeholder="Biarkan kosong untuk pesan uji standar..."
+                                                className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                            />
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={handleSendTestWa}
+                                                disabled={isSendingTestWa || !waStatus?.connected}
+                                                className="shrink-0 cursor-pointer text-xs"
+                                            >
+                                                <Send className={`w-3.5 h-3.5 mr-1.5 ${isSendingTestWa ? 'animate-pulse' : ''}`} />
+                                                <span>Kirim Pesan</span>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {waFeedback && (
+                                    <div className={`p-3 rounded-lg border text-xs flex items-center gap-2 ${
+                                        waFeedback.type === 'success'
+                                            ? 'bg-accent/10 border-accent/20 text-accent-text'
+                                            : 'bg-danger/10 border-danger/20 text-danger'
+                                    }`}>
+                                        {waFeedback.type === 'success' ? (
+                                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                        ) : (
+                                            <AlertTriangle className="w-4 h-4 shrink-0" />
+                                        )}
+                                        <span>{waFeedback.message}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Section 4: Info Teknis Endpoint */}
+                            <div className="border-t border-border pt-4 text-xs text-text-3 space-y-2">
+                                <div className="font-semibold text-text">Spesifikasi Microservice:</div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                                    <div className="p-2.5 rounded bg-surface-2 border border-border">
+                                        <span className="text-text-3 block text-[10px] uppercase font-sans font-bold">Daemon Host</span>
+                                        <span className="text-text">{settings.whatsapp_daemon_url || 'http://127.0.0.1:3100'}</span>
+                                    </div>
+                                    <div className="p-2.5 rounded bg-surface-2 border border-border">
+                                        <span className="text-text-3 block text-[10px] uppercase font-sans font-bold">Webhook Laravel</span>
+                                        <span className="text-text">{settings.whatsapp_webhook_url || '/api/whatsapp/webhook'}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

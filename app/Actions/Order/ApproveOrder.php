@@ -147,5 +147,13 @@ class ApproveOrder
 
             return $order->fresh(['product', 'variant', 'account']);
         });
+
+        try {
+            app(\App\Services\WhatsApp\WhatsAppBotService::class)->notifyOrderCustomer($freshOrder, 'approved');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[WhatsAppNotify] Failed to notify customer on approve: ' . $e->getMessage());
+        }
+
+        return $freshOrder;
     }
 }

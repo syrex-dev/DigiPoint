@@ -57,6 +57,10 @@ Route::post('/api/chat-bot/message', [\App\Http\Controllers\Api\InAppChatBotCont
     ->middleware('throttle:30,1')
     ->name('chatbot.message');
 
+// WhatsApp Microservice Webhook (Self-Hosted Baileys Daemon)
+Route::match(['get', 'post'], '/api/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsAppWebhookController::class, 'handle'])
+    ->name('whatsapp.webhook');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function (\Illuminate\Http\Request $request) {
         if ($request->user()?->is_admin) {
@@ -123,6 +127,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/settings/setup-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'setupTelegramWebhook'])->name('settings.setup-telegram-webhook');
     Route::post('/settings/remove-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'removeTelegramWebhook'])->name('settings.remove-telegram-webhook');
     Route::post('/settings/simulate-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'simulateTelegramWebhook'])->name('settings.simulate-telegram-webhook');
+
+    // WhatsApp Self-Hosted Bot Admin Actions
+    Route::get('/settings/whatsapp/status', [\App\Http\Controllers\Admin\AdminSettingController::class, 'whatsappStatus'])->name('settings.whatsapp.status');
+    Route::get('/settings/whatsapp/qr', [\App\Http\Controllers\Admin\AdminSettingController::class, 'whatsappQr'])->name('settings.whatsapp.qr');
+    Route::post('/settings/whatsapp/logout', [\App\Http\Controllers\Admin\AdminSettingController::class, 'whatsappLogout'])->name('settings.whatsapp.logout');
+    Route::post('/settings/whatsapp/test', [\App\Http\Controllers\Admin\AdminSettingController::class, 'whatsappTest'])->name('settings.whatsapp.test');
 });
 
 require __DIR__.'/settings.php';

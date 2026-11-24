@@ -36,6 +36,10 @@ class Setting extends Model
         'telegram_admins',
         'chat_support_mode',
         'feedback_retention_days',
+        'whatsapp_bot_active',
+        'whatsapp_bot_phone',
+        'whatsapp_auto_reply',
+        'whatsapp_order_notify',
     ];
 
     protected function casts(): array
@@ -52,6 +56,9 @@ class Setting extends Model
             'telegram_bot_token' => 'encrypted',
             'telegram_admins' => 'array',
             'feedback_retention_days' => 'integer',
+            'whatsapp_bot_active' => 'boolean',
+            'whatsapp_auto_reply' => 'boolean',
+            'whatsapp_order_notify' => 'boolean',
         ];
     }
 

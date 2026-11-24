@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'telegram/webhook',
             'telegram/webhook/*',
             'api/chat-bot/message',
+            'api/whatsapp/webhook',
+            'api/whatsapp/webhook/*',
         ]);
 
         $middleware->alias([
