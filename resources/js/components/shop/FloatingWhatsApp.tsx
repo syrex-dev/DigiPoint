@@ -254,17 +254,18 @@ export function FloatingWhatsApp({
                         isProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-[4.5rem] md:bottom-6'
                     }`}
                 >
-                    <div className="relative group/bubble flex items-center">
+                    <div className="flex items-center rounded-full bg-surface/95 backdrop-blur-md border border-border hover:border-accent shadow-lg hover:shadow-xl text-text transition-all duration-200">
+                        {/* Open Chat Trigger */}
                         <button
                             type="button"
                             onClick={() => {
                                 setIsOpen(true);
                                 setHasUnread(false);
                             }}
-                            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-surface/95 backdrop-blur-md border border-border hover:border-accent shadow-lg hover:shadow-xl text-text transition-all duration-200 cursor-pointer active:scale-95"
+                            className="flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 cursor-pointer active:scale-95 group"
                             aria-label="Buka Layanan Pelanggan DigiPoint"
                         >
-                            <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-accent/15 text-accent-text group-hover/bubble:scale-105 transition-transform">
+                            <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-accent/15 text-accent-text group-hover:scale-105 transition-transform">
                                 <Headphones className="w-4 h-4" />
                                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success animate-ping" />
                                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success" />
@@ -279,13 +280,16 @@ export function FloatingWhatsApp({
                                 </span>
                             </div>
                             {hasUnread && (
-                                <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
+                                <span className="w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ml-1">
                                     1
                                 </span>
                             )}
                         </button>
 
-                        {/* Dismiss "X" Button on the Bubble */}
+                        {/* Subtle Divider */}
+                        <div className="w-px h-5 bg-border/80 my-auto" />
+
+                        {/* Dedicated Close Button on the Right */}
                         <button
                             type="button"
                             onClick={(e) => {
@@ -295,11 +299,11 @@ export function FloatingWhatsApp({
                                     sessionStorage.setItem('digipoint_chat_bubble_dismissed', '1');
                                 } catch {}
                             }}
-                            className="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-surface border border-border text-text-muted hover:text-text hover:bg-surface-hover flex items-center justify-center shadow-xs cursor-pointer transition-transform hover:scale-110 active:scale-95"
-                            title="Tutup tombol bantuan"
-                            aria-label="Tutup tombol bantuan"
+                            className="flex items-center justify-center p-2.5 pr-3 text-text-muted hover:text-text hover:bg-surface-hover active:bg-surface-2 transition-colors cursor-pointer rounded-r-full active:scale-90"
+                            title="Tutup gelembung bantuan"
+                            aria-label="Tutup gelembung bantuan"
                         >
-                            <X className="w-3 h-3" />
+                            <X className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>

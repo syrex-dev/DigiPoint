@@ -75,9 +75,18 @@
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
-                    navigator.serviceWorker.register('/sw.js').catch(function(err) {
+                    navigator.serviceWorker.register('/sw.js').then(function(reg) {
+                        reg.update();
+                    }).catch(function(err) {
                         console.warn('[PWA] Service Worker registration failed', err);
                     });
+                });
+                var refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', function() {
+                    if (!refreshing) {
+                        refreshing = true;
+                        window.location.reload();
+                    }
                 });
             }
         </script>

@@ -37,7 +37,7 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
             aria-checked={isSelected}
             disabled={isDisabled}
             onClick={() => !isDisabled && onSelect(variant)}
-            className={`w-full rounded-xl border text-left px-3 py-2.5 sm:px-3.5 sm:py-3 flex items-center justify-between gap-3 transition-all outline-none select-none relative ${
+            className={`w-full rounded-xl border text-left px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2.5 transition-all outline-none select-none relative ${
                 isDisabled
                     ? 'border-border bg-surface-2 cursor-not-allowed opacity-60'
                     : isSelected
@@ -47,7 +47,7 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
         >
             {/* Left: Radio/Icon + Details */}
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
                     isSelected 
                         ? 'border-accent bg-accent text-on-accent' 
                         : 'border-border bg-surface-2 text-text-3'

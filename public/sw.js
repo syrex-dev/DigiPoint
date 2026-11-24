@@ -3,7 +3,7 @@
 // Version: 2.0.0
 // ==============================================================================
 
-const CACHE_NAME = 'digipoint-pwa-v3';
+const CACHE_NAME = 'digipoint-pwa-v4';
 const PRECACHE_ASSETS = [
     '/offline.html',
     '/pwa-192.png',
