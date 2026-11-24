@@ -46,7 +46,7 @@ export default function TrackingIndex({
 
     React.useEffect(() => {
         try {
-            const raw = localStorage.getItem('streampoint_order_history');
+            const raw = localStorage.getItem('digipoint_order_history') || localStorage.getItem('streampoint_order_history');
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed)) {
@@ -60,6 +60,7 @@ export default function TrackingIndex({
 
     const handleClearHistory = () => {
         try {
+            localStorage.removeItem('digipoint_order_history');
             localStorage.removeItem('streampoint_order_history');
             setLocalHistory([]);
         } catch {

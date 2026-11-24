@@ -248,7 +248,7 @@ for (const { name: modeName, vars } of modes) {
 
 // Print results table
 console.log('='.repeat(105));
-console.log(`StreamPoint Full WCAG 2.1 Contrast Matrix (${checks.length} Pairs Evaluated)`);
+console.log(`DigiPoint Full WCAG 2.1 Contrast Matrix (${checks.length} Pairs Evaluated)`);
 console.log('='.repeat(105));
 console.log(
     'Mode'.padEnd(7) +

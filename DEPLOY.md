@@ -1,4 +1,4 @@
-# Panduan Deployment StreamPoint (Produksi)
+# Panduan Deployment DigiPoint (Produksi)
 
 Dokumen ini memuat langkah lengkap penyebaran (*deployment*), konfigurasi server, penjadwalan (*scheduler*), opsi antrean (*queue*), keamanan, pencadangan (*backup*), dan panduan konfigurasi bot Telegram untuk pemilik toko.
 
@@ -62,7 +62,7 @@ php artisan view:cache
 Pastikan nilai berikut diatur dengan benar di server produksi:
 
 ```env
-APP_NAME="StreamPoint"
+APP_NAME="DigiPoint"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://domainanda.com
@@ -103,7 +103,7 @@ QUEUE_CONNECTION=database
 
 ## 4. Cron Scheduler
 
-StreamPoint mengandalkan Laravel Scheduler untuk:
+DigiPoint mengandalkan Laravel Scheduler untuk:
 1. `orders:expire` (setiap 1 menit) — Membatalkan pesanan pending yang melewati 15 menit dan melepaskan unit akun kembali ke status `AVAILABLE`.
 2. `accounts:release-rented` (setiap 5 menit) — Melepaskan unit sewa yang masa aktifnya telah habis (`rented_until <= now()`) kembali ke status `AVAILABLE`.
 3. `orders:remind-verifying` (setiap 5 menit) — Mengirim notifikasi pengingat ke admin jika ada pesanan berstatus `VERIFYING` lebih dari 30 menit.

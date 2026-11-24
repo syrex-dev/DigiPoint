@@ -97,7 +97,7 @@ for (const filePath of files) {
 
 // Print results
 console.log('='.repeat(80));
-console.log('StreamPoint Copy & Claim Compliance Audit (check:copy)');
+console.log('DigiPoint Copy & Claim Compliance Audit (check:copy)');
 console.log('='.repeat(80));
 console.log(`Banned Terms: ${BANNED_PATTERNS.map(p => p.name).join(', ')}`);
 console.log(`Documented Allowlist Entries: ${ALLOWLIST.length}`);

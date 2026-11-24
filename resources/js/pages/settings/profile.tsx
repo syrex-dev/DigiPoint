@@ -49,7 +49,7 @@ export default function Profile({ status }: { status?: string }) {
         <div className="max-w-4xl mx-auto space-y-6">
             <PageHeader
                 title="Profil & Keamanan Akun"
-                description="Kelola nama, alamat email admin, dan kata sandi masuk untuk mengamankan panel admin StreamPoint."
+                description="Kelola nama, alamat email admin, dan kata sandi masuk untuk mengamankan panel admin DigiPoint."
             />
 
             {status && (

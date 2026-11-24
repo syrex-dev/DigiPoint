@@ -219,7 +219,7 @@ for (const filePath of files) {
 
 // Print results
 console.log('='.repeat(70));
-console.log('StreamPoint Token & Color Audit (check:tokens)');
+console.log('DigiPoint Token & Color Audit (check:tokens)');
 console.log('='.repeat(70));
 console.log(`Registered Theme Colors: ${Array.from(registeredColors).sort().join(', ')}`);
 console.log(`Files Scanned: ${files.length}`);

@@ -100,8 +100,10 @@ export default function InvoiceShow({
     useEffect(() => {
         if (order?.invoice_code) {
             try {
-                const historyKey = 'streampoint_order_history';
-                const existing = JSON.parse(localStorage.getItem(historyKey) || '[]');
+                const historyKey = 'digipoint_order_history';
+                const legacyKey = 'streampoint_order_history';
+                const rawExisting = localStorage.getItem(historyKey) || localStorage.getItem(legacyKey) || '[]';
+                const existing = JSON.parse(rawExisting);
                 const item = {
                     invoice_code: order.invoice_code,
                     product_name: order.product?.name || 'Produk Digital',
