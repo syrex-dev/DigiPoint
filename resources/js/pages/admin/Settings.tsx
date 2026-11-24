@@ -34,6 +34,7 @@ import {
     Users,
     UserCheck,
     UserPlus,
+    Zap,
 } from 'lucide-react';
 
 interface QuotaOverride {
@@ -226,6 +227,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     const [detectFeedback, setDetectFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [testFeedback, setTestFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [isSettingUpWebhook, setIsSettingUpWebhook] = useState(false);
+    const [isSimulatingWebhook, setIsSimulatingWebhook] = useState(false);
     const [webhookFeedback, setWebhookFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     const [newAdminName, setNewAdminName] = useState('');
@@ -533,6 +535,32 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             setWebhookFeedback({ type: 'error', message: 'Terjadi kesalahan saat menonaktifkan webhook.' });
         } finally {
             setIsSettingUpWebhook(false);
+        }
+    };
+
+    const handleSimulateWebhook = async () => {
+        setIsSimulatingWebhook(true);
+        setWebhookFeedback(null);
+        try {
+            const res = await fetch('/admin/settings/simulate-telegram-webhook', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify({ command: '/start' }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                setWebhookFeedback({ type: 'success', message: data.message });
+            } else {
+                setWebhookFeedback({ type: 'error', message: data.message || 'Gagal simulasi webhook.' });
+            }
+        } catch {
+            setWebhookFeedback({ type: 'error', message: 'Terjadi kesalahan saat simulasi webhook.' });
+        } finally {
+            setIsSimulatingWebhook(false);
         }
     };
 
@@ -1506,6 +1534,20 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         >
                                             <Bot className="w-3.5 h-3.5 mr-1.5" />
                                             <span>Aktifkan Webhook Bot</span>
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={handleSimulateWebhook}
+                                            disabled={isSimulatingWebhook}
+                                            loading={isSimulatingWebhook}
+                                            className="cursor-pointer"
+                                            title="Uji simulasi pengiriman payload Telegram ke webhook secara langsung di web"
+                                        >
+                                            <Zap className="w-3.5 h-3.5 mr-1.5 text-accent-text" />
+                                            <span>Uji Simulasi Webhook</span>
                                         </Button>
 
                                         <Button

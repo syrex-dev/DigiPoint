@@ -584,4 +584,47 @@ class AdminSettingController extends Controller
             'message' => 'Gagal menonaktifkan webhook: ' . ($res['description'] ?? 'Respon Telegram tidak valid.'),
         ], 400);
     }
+
+    public function simulateTelegramWebhook(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $startTime = microtime(true);
+
+        $simulatedPayload = [
+            'update_id' => rand(100000, 999999),
+            'message' => [
+                'message_id' => rand(100, 999),
+                'from' => [
+                    'id' => 99999999,
+                    'first_name' => 'Admin Tester',
+                    'username' => 'admin_test',
+                ],
+                'chat' => [
+                    'id' => 99999999,
+                    'type' => 'private',
+                ],
+                'text' => $request->input('command', '/start'),
+                'date' => time(),
+            ],
+        ];
+
+        $webhookController = app(\App\Http\Controllers\Telegram\TelegramWebhookController::class);
+        $subRequest = Request::create('/telegram/webhook', 'POST', $simulatedPayload);
+        $subRequest->headers->set('Content-Type', 'application/json');
+
+        try {
+            $response = $webhookController->handle($subRequest, app(\App\Services\Telegram\TelegramBotService::class));
+            $durationMs = round((microtime(true) - $startTime) * 1000, 2);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Simulasi Webhook Berhasil! Endpoint /telegram/webhook merespons HTTP {$response->getStatusCode()} dalam {$durationMs}ms.",
+                'duration_ms' => $durationMs,
+            ]);
+        } catch (Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Simulasi gagal: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

@@ -122,6 +122,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/settings/detect-telegram-chat-id', [\App\Http\Controllers\Admin\AdminSettingController::class, 'detectTelegramChatId'])->name('settings.detect-telegram-chat-id');
     Route::post('/settings/setup-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'setupTelegramWebhook'])->name('settings.setup-telegram-webhook');
     Route::post('/settings/remove-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'removeTelegramWebhook'])->name('settings.remove-telegram-webhook');
+    Route::post('/settings/simulate-telegram-webhook', [\App\Http\Controllers\Admin\AdminSettingController::class, 'simulateTelegramWebhook'])->name('settings.simulate-telegram-webhook');
 });
 
 require __DIR__.'/settings.php';
