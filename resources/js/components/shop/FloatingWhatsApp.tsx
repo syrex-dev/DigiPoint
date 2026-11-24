@@ -67,6 +67,14 @@ export function FloatingWhatsApp({
     const [isTyping, setIsTyping] = useState(false);
     const [hasUnread, setHasUnread] = useState(false);
     const [sessionId, setSessionId] = useState('');
+    const [showClearConfirm, setShowClearConfirm] = useState(false);
+    const [isDismissed, setIsDismissed] = useState(() => {
+        try {
+            return sessionStorage.getItem('digipoint_chat_bubble_dismissed') === '1';
+        } catch {
+            return false;
+        }
+    });
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -125,6 +133,7 @@ export function FloatingWhatsApp({
         const handleOpenChat = () => {
             setIsOpen(true);
             setHasUnread(false);
+            setIsDismissed(false);
         };
         window.addEventListener('open-digipoint-chat', handleOpenChat);
         return () => window.removeEventListener('open-digipoint-chat', handleOpenChat);
@@ -218,14 +227,17 @@ export function FloatingWhatsApp({
     };
 
     const handleClearChat = () => {
-        if (confirm('Mulai ulang riwayat percakapan bantuan?')) {
-            setMessages([initialGreeting]);
-            try {
-                localStorage.removeItem('digipoint_inapp_chat_v2');
-            } catch {
-                // ignore
-            }
+        setShowClearConfirm(true);
+    };
+
+    const confirmClearChat = () => {
+        setMessages([initialGreeting]);
+        try {
+            localStorage.removeItem('digipoint_inapp_chat_v2');
+        } catch {
+            // ignore
         }
+        setShowClearConfirm(false);
     };
 
     const botUrl = `https://t.me/${cleanBot}?start=web_cs`;
@@ -236,47 +248,98 @@ export function FloatingWhatsApp({
     return (
         <>
             {/* 1. Floating Pill / Button */}
-            {!isOpen && (
+            {!isOpen && !isDismissed && (
                 <div
                     className={`fixed right-3 sm:right-6 z-40 select-none ${
                         isProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-[4.5rem] md:bottom-6'
                     }`}
                 >
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setIsOpen(true);
-                            setHasUnread(false);
-                        }}
-                        className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-surface/95 backdrop-blur-md border border-border hover:border-accent shadow-lg hover:shadow-xl text-text transition-all duration-200 cursor-pointer group active:scale-95"
-                        aria-label="Buka Layanan Pelanggan DigiPoint"
-                    >
-                        <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-accent/15 text-accent-text group-hover:scale-105 transition-transform">
-                            <Headphones className="w-4 h-4" />
-                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success animate-ping" />
-                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success" />
-                        </div>
-                        <div className="flex flex-col text-left">
-                            <span className="text-xs font-semibold leading-tight flex items-center gap-1.5 text-text">
-                                Bantuan Pelanggan
-                                <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                            </span>
-                            <span className="text-[10px] text-text-muted leading-none">
-                                Respon Instan • 24 Jam
-                            </span>
-                        </div>
-                        {hasUnread && (
-                            <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
-                                1
-                            </span>
-                        )}
-                    </button>
+                    <div className="relative group/bubble flex items-center">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsOpen(true);
+                                setHasUnread(false);
+                            }}
+                            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-surface/95 backdrop-blur-md border border-border hover:border-accent shadow-lg hover:shadow-xl text-text transition-all duration-200 cursor-pointer active:scale-95"
+                            aria-label="Buka Layanan Pelanggan DigiPoint"
+                        >
+                            <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-accent/15 text-accent-text group-hover/bubble:scale-105 transition-transform">
+                                <Headphones className="w-4 h-4" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success animate-ping" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success" />
+                            </div>
+                            <div className="flex flex-col text-left">
+                                <span className="text-xs font-semibold leading-tight flex items-center gap-1.5 text-text">
+                                    Bantuan Pelanggan
+                                    <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                                </span>
+                                <span className="text-[10px] text-text-muted leading-none">
+                                    Respon Instan • 24 Jam
+                                </span>
+                            </div>
+                            {hasUnread && (
+                                <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-on-danger text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
+                                    1
+                                </span>
+                            )}
+                        </button>
+
+                        {/* Dismiss "X" Button on the Bubble */}
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setIsDismissed(true);
+                                try {
+                                    sessionStorage.setItem('digipoint_chat_bubble_dismissed', '1');
+                                } catch {}
+                            }}
+                            className="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-surface border border-border text-text-muted hover:text-text hover:bg-surface-hover flex items-center justify-center shadow-xs cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                            title="Tutup tombol bantuan"
+                            aria-label="Tutup tombol bantuan"
+                        >
+                            <X className="w-3 h-3" />
+                        </button>
+                    </div>
                 </div>
             )}
 
             {/* 2. In-App Interactive Chat Window */}
             {isOpen && (
                 <div className="fixed z-50 inset-x-0 bottom-0 h-[86vh] max-h-[620px] rounded-t-3xl rounded-b-none border-t border-border-strong sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[395px] sm:h-[590px] sm:rounded-2xl sm:border flex flex-col bg-surface/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+                    {/* In-App Confirmation Modal for Resetting Chat */}
+                    {showClearConfirm && (
+                        <div className="absolute inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+                            <div className="bg-surface border border-border rounded-2xl p-4 shadow-xl max-w-[280px] w-full text-center space-y-3 animate-in zoom-in-95 duration-150">
+                                <div className="w-10 h-10 rounded-full bg-danger/15 text-danger flex items-center justify-center mx-auto">
+                                    <RotateCcw className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-xs font-bold text-text">Mulai Ulang Percakapan?</h3>
+                                    <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
+                                        Riwayat percakapan bantuan Anda di browser ini akan dibersihkan.
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowClearConfirm(false)}
+                                        className="flex-1 px-3 py-2 rounded-xl border border-border bg-surface-2 hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={confirmClearChat}
+                                        className="flex-1 px-3 py-2 rounded-xl bg-danger-solid hover:bg-danger-solid-hover text-on-danger text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {/* Mobile Sheet Handle */}
                     <div className="pt-2 pb-1 bg-surface-2 sm:hidden flex justify-center">
                         <div className="w-10 h-1 rounded-full bg-border" />

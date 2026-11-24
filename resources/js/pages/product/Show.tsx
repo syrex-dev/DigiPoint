@@ -392,7 +392,7 @@ export default function ProductShow({
                                 role="tabpanel"
                                 aria-labelledby={`tab-${selectedTab}`}
                             >
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Pilihan Paket">
+                                <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${tabVariants.length > 6 ? 'max-h-[380px] overflow-y-auto pr-1' : ''}`} role="radiogroup" aria-label="Pilihan Paket">
                                     {tabVariants.length === 0 ? (
                                         <div className="col-span-full p-6 rounded-xl bg-surface-2 text-center text-xs text-text-2">
                                             Tidak ada paket yang tersedia untuk kategori ini saat ini.

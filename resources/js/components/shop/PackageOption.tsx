@@ -37,34 +37,36 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
             aria-checked={isSelected}
             disabled={isDisabled}
             onClick={() => !isDisabled && onSelect(variant)}
-            className={`w-full min-h-[72px] rounded-lg border text-left p-3.5 flex flex-col justify-between gap-2 transition-all outline-none select-none relative ${
+            className={`w-full rounded-xl border text-left px-3 py-2.5 sm:px-3.5 sm:py-3 flex items-center justify-between gap-3 transition-all outline-none select-none relative ${
                 isDisabled
-                    ? 'border-border bg-surface-2 cursor-not-allowed'
+                    ? 'border-border bg-surface-2 cursor-not-allowed opacity-60'
                     : isSelected
                     ? 'border-accent bg-accent/10 shadow-xs ring-1 ring-accent cursor-pointer'
                     : 'border-border bg-surface hover:bg-surface-hover hover:border-border-strong cursor-pointer'
             }`}
         >
-            <div className="flex items-start justify-between gap-2 w-full">
-                {/* Header: Duration Icon, Name, and Radio indicator */}
-                <div className="flex items-center gap-2 min-w-0">
-                    <div className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
-                        isSelected 
-                            ? 'bg-accent text-on-accent' 
-                            : 'bg-surface-2 text-text-2 border border-border'
-                    }`}>
-                        <DurationIcon className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                        <span className={`text-xs font-semibold truncate block ${isDisabled ? 'text-text-2' : 'text-text'}`}>
+            {/* Left: Radio/Icon + Details */}
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                    isSelected 
+                        ? 'border-accent bg-accent text-on-accent' 
+                        : 'border-border bg-surface-2 text-text-3'
+                }`}>
+                    {isSelected ? <Check className="w-3 h-3 stroke-[3]" /> : <DurationIcon className="w-3 h-3" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-xs font-semibold truncate ${isDisabled ? 'text-text-muted' : 'text-text'}`}>
                             {variant.name}
                         </span>
-                        {variant.description && (
-                            <p className="text-[10px] text-text-3 line-clamp-1 truncate mt-0.5 max-w-[180px]">
-                                {variant.description}
-                            </p>
+                        {isRent && isLowestDailyRate && showSavingsBadge && !isDisabled && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-accent/15 text-accent-text border border-accent/30 shrink-0">
+                                Paling hemat
+                            </span>
                         )}
-                        <span className="text-[11px] text-text-2 block mt-0.5">
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-text-muted mt-0.5 flex-wrap">
+                        <span>
                             {!variant.duration_hours || variant.duration_hours === 0
                                 ? 'Akses Permanen'
                                 : variant.duration_hours >= 720
@@ -73,43 +75,36 @@ export const PackageOption: React.FC<PackageOptionProps> = ({
                                 ? `${Math.round(variant.duration_hours / 24)} Hari`
                                 : `${variant.duration_hours} Jam`}
                         </span>
+                        {dailyRate !== null && !isDisabled && (
+                            <>
+                                <span className="text-border-strong">&bull;</span>
+                                <span className="font-mono text-[10px]">≈ {formatRupiah(dailyRate)}/hari</span>
+                            </>
+                        )}
+                        {isDisabled && disabledReason && (
+                            <>
+                                <span className="text-border-strong">&bull;</span>
+                                <span className="text-danger text-[10px] flex items-center gap-0.5">
+                                    <Lock className="w-2.5 h-2.5" /> {disabledReason}
+                                </span>
+                            </>
+                        )}
                     </div>
-                </div>
-
-                {/* Savings Badge */}
-                {isRent && isLowestDailyRate && showSavingsBadge && !isDisabled && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent/15 text-accent-text border border-accent/30 shrink-0">
-                        Paling hemat per hari
-                    </span>
-                )}
-            </div>
-
-            {/* Bottom Row: Disabled reason or daily rate + Price */}
-            <div className="flex items-end justify-between gap-2 pt-1 border-t border-border/40 w-full mt-1">
-                <div className="min-w-0">
-                    {isDisabled && disabledReason ? (
-                        <span className="text-[11px] text-danger font-medium flex items-center gap-1 truncate">
-                            <Lock className="w-3 h-3 shrink-0" />
-                            <span>{disabledReason}</span>
-                        </span>
-                    ) : dailyRate !== null ? (
-                        <span className="text-[11px] text-text-2 font-mono">
-                            ≈ {formatRupiah(dailyRate)}/hari
-                        </span>
-                    ) : (
-                        <span className="text-[11px] text-text-2">
-                            Akses Penuh
-                        </span>
+                    {variant.description && (
+                        <p className="text-[10px] text-text-3 line-clamp-1 truncate mt-0.5">
+                            {variant.description}
+                        </p>
                     )}
                 </div>
+            </div>
 
-                <div className="shrink-0 text-right">
-                    <span className={`font-mono text-base font-semibold tabular-nums ${
-                        isDisabled ? 'text-text-muted' : isSelected ? 'text-accent-text' : 'text-text'
-                    }`}>
-                        {formatRupiah(variant.price)}
-                    </span>
-                </div>
+            {/* Right: Price */}
+            <div className="shrink-0 text-right pl-2">
+                <span className={`font-mono text-sm sm:text-base font-bold tabular-nums block ${
+                    isDisabled ? 'text-text-muted' : isSelected ? 'text-accent-text' : 'text-text'
+                }`}>
+                    {formatRupiah(variant.price)}
+                </span>
             </div>
         </button>
     );

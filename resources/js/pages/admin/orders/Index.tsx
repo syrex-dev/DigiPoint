@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
-import { 
-    Search, 
-    Filter, 
-    ChevronLeft, 
-    ChevronRight, 
+import {
+    Search,
+    Filter,
+    ChevronLeft,
+    ChevronRight,
     Image as ImageIcon,
     ArrowRight,
     X,
@@ -283,11 +283,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                         <button
                             type="button"
                             onClick={() => setIsAutoRefreshing((prev) => !prev)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
-                                isAutoRefreshing
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${isAutoRefreshing
                                     ? 'bg-accent/10 border-accent/30 text-accent-text hover:bg-accent/20'
                                     : 'bg-surface-2 border-border text-text-muted hover:bg-surface-hover'
-                            }`}
+                                }`}
                             title={isAutoRefreshing ? 'Auto-refresh aktif setiap 10 detik (klik untuk jeda)' : 'Auto-refresh dijeda (klik untuk aktifkan)'}
                         >
                             <span className={`w-2 h-2 rounded-full ${isAutoRefreshing ? 'bg-accent animate-pulse' : 'bg-text-muted'}`} />
@@ -298,11 +297,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                         <button
                             type="button"
                             onClick={toggleSound}
-                            className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${
-                                soundEnabled
+                            className={`p-1.5 rounded-md border text-xs transition-colors cursor-pointer ${soundEnabled
                                     ? 'bg-surface-2 border-border text-text hover:bg-surface-hover'
                                     : 'bg-surface-2 border-border text-text-muted hover:bg-surface-hover opacity-60'
-                            }`}
+                                }`}
                             title={soundEnabled ? 'Suara notifikasi aktif saat ada pesanan baru (klik untuk matikan)' : 'Suara notifikasi mati (klik untuk bunyikan)'}
                             aria-label="Toggle suara notifikasi"
                         >
@@ -340,7 +338,7 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                             title="Tutup pemberitahuan"
                         >
                             <X className="w-4 h-4" />
-                        </button>
+                        </button>192.168.1.3
                     </div>
                 )}
 
@@ -384,11 +382,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                         <button
                             type="button"
                             onClick={() => handleStatusFilter('')}
-                            className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
-                                selectedStatus === ''
+                            className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${selectedStatus === ''
                                     ? 'bg-surface-2 text-text font-semibold border border-border-strong'
                                     : 'text-text-2 hover:text-text hover:bg-surface-hover'
-                            }`}
+                                }`}
                         >
                             Semua
                         </button>
@@ -397,11 +394,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                 key={s.value}
                                 type="button"
                                 onClick={() => handleStatusFilter(s.value)}
-                                className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
-                                    selectedStatus === s.value
+                                className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${selectedStatus === s.value
                                         ? 'bg-surface-2 text-text font-semibold border border-border-strong'
                                         : 'text-text-2 hover:text-text hover:bg-surface-hover'
-                                }`}
+                                    }`}
                             >
                                 {s.label}
                             </button>
@@ -457,9 +453,8 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                             return (
                                                 <tr
                                                     key={order.id}
-                                                    className={`hover:bg-surface-hover transition-colors ${
-                                                        isVerifying ? 'border-l-2 border-l-info bg-info/5' : ''
-                                                    }`}
+                                                    className={`hover:bg-surface-hover transition-colors ${isVerifying ? 'border-l-2 border-l-info bg-info/5' : ''
+                                                        }`}
                                                 >
                                                     <td className="py-3 px-3 font-mono font-semibold text-text">
                                                         <Link
@@ -507,11 +502,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                                     <td className="py-3 px-3 text-right">
                                                         <Link
                                                             href={`/admin/orders/${order.id}`}
-                                                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded transition-colors ${
-                                                                isVerifying
+                                                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded transition-colors ${isVerifying
                                                                     ? 'bg-accent text-on-accent font-semibold hover:bg-accent-hover'
                                                                     : 'bg-surface-2 text-text border border-border hover:bg-surface-hover'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             <span>Detail</span>
                                                             <ArrowRight className="w-3 h-3" />
@@ -531,9 +525,8 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                     return (
                                         <div
                                             key={order.id}
-                                            className={`p-3.5 space-y-2 bg-surface hover:bg-surface-hover ${
-                                                isVerifying ? 'border-l-2 border-l-info bg-info/5' : ''
-                                            }`}
+                                            className={`p-3.5 space-y-2 bg-surface hover:bg-surface-hover ${isVerifying ? 'border-l-2 border-l-info bg-info/5' : ''
+                                                }`}
                                         >
                                             <div className="flex items-center justify-between">
                                                 <span className="font-mono font-bold text-xs text-text">
@@ -566,11 +559,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                                 </span>
                                                 <Link
                                                     href={`/admin/orders/${order.id}`}
-                                                    className={`inline-flex items-center gap-1 px-3 py-1 text-xs rounded transition-colors ${
-                                                        isVerifying
+                                                    className={`inline-flex items-center gap-1 px-3 py-1 text-xs rounded transition-colors ${isVerifying
                                                             ? 'bg-accent text-on-accent font-semibold hover:bg-accent-hover'
                                                             : 'bg-surface-2 text-text border border-border hover:bg-surface-hover'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <span>Lihat Detail</span>
                                                     <ArrowRight className="w-3 h-3" />
@@ -648,11 +640,10 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                                     key={idx}
                                                     href={link.url}
                                                     preserveScroll
-                                                    className={`min-w-7 h-7 px-2 flex items-center justify-center rounded text-xs transition-colors font-medium ${
-                                                        link.active
+                                                    className={`min-w-7 h-7 px-2 flex items-center justify-center rounded text-xs transition-colors font-medium ${link.active
                                                             ? 'bg-accent text-on-accent font-semibold'
                                                             : 'bg-surface border border-border text-text hover:bg-surface-hover'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {link.label}
                                                 </Link>

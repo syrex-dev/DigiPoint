@@ -213,26 +213,30 @@ export function Hero({
                     </Link>
                 </div>
 
-                {/* Horizontal scrollable status chips */}
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-surface-2 text-[11px] text-text whitespace-nowrap shrink-0">
-                        <Clock className="w-3.5 h-3.5 text-accent-text" />
-                        <span>Pengiriman Instan</span>
-                    </span>
+                {/* Status Badges - Clean responsive grid without horizontal overflow or scrollbars */}
+                <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-border/60">
+                    <div className="flex flex-col sm:flex-row items-center justify-center text-center sm:text-left gap-1 py-1.5 px-1 rounded-lg bg-surface-2/70 border border-border/70">
+                        <Clock className="w-3.5 h-3.5 text-accent-text shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] font-medium text-text leading-tight whitespace-nowrap">
+                            Pengiriman Instan
+                        </span>
+                    </div>
 
                     {typeof availableServicesCount === 'number' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-surface-2 text-[11px] text-text whitespace-nowrap shrink-0">
-                            <Package className="w-3.5 h-3.5 text-info" />
-                            <span>
-                                <strong className="font-mono tabular-nums">{availableServicesCount}</strong> layanan aktif
+                        <div className="flex flex-col sm:flex-row items-center justify-center text-center sm:text-left gap-1 py-1.5 px-1 rounded-lg bg-surface-2/70 border border-border/70">
+                            <Package className="w-3.5 h-3.5 text-info shrink-0" />
+                            <span className="text-[10px] sm:text-[11px] font-medium text-text leading-tight whitespace-nowrap">
+                                <strong className="font-mono tabular-nums">{availableServicesCount}</strong> Layanan
                             </span>
-                        </span>
+                        </div>
                     )}
 
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-surface-2 text-[11px] text-text whitespace-nowrap shrink-0">
-                        <ShieldCheck className="w-3.5 h-3.5 text-accent-text" />
-                        <span>{verificationText ? `Verifikasi ${verificationText}` : 'Garansi Akun'}</span>
-                    </span>
+                    <div className="flex flex-col sm:flex-row items-center justify-center text-center sm:text-left gap-1 py-1.5 px-1 rounded-lg bg-surface-2/70 border border-border/70">
+                        <ShieldCheck className="w-3.5 h-3.5 text-accent-text shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] font-medium text-text leading-tight truncate">
+                            {verificationText ? `Verif ${verificationText}` : 'Garansi Akun'}
+                        </span>
+                    </div>
                 </div>
             </div>
         </section>
