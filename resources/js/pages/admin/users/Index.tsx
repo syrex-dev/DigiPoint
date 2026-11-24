@@ -421,17 +421,12 @@ export default function UsersIndex({
 
                                             {/* Status Toggle */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
-                                                <div className="flex items-center gap-2">
-                                                    <Switch
-                                                        checked={user.is_active}
-                                                        onCheckedChange={() => handleToggleStatus(user)}
-                                                        disabled={user.is_self}
-                                                        aria-label={`Ubah status ${user.name}`}
-                                                    />
-                                                    <span className={`text-xs font-medium ${user.is_active ? 'text-text' : 'text-text-3'}`}>
-                                                        {user.is_active ? 'Aktif' : 'Nonaktif'}
-                                                    </span>
-                                                </div>
+                                                <Switch
+                                                    checked={user.is_active}
+                                                    onCheckedChange={() => handleToggleStatus(user)}
+                                                    disabled={user.is_self}
+                                                    aria-label={`Ubah status ${user.name}`}
+                                                />
                                             </td>
 
                                             {/* Created At */}
@@ -828,15 +823,13 @@ export default function UsersIndex({
                                     <span className="font-semibold text-xs text-text">Status Keaktifan Akun</span>
                                     <p className="text-[11px] text-text-3">Jika dinonaktifkan, akun ini akan langsung dikeluarkan dari sesi admin.</p>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div>
                                     <Switch
                                         checked={editForm.data.is_active}
                                         onCheckedChange={(val) => editForm.setData('is_active', val)}
                                         disabled={editingUser.is_self}
+                                        aria-label="Ubah status keaktifan akun"
                                     />
-                                    <span className={`text-xs font-semibold ${editForm.data.is_active ? 'text-accent-text' : 'text-text-3'}`}>
-                                        {editForm.data.is_active ? 'Aktif' : 'Nonaktif'}
-                                    </span>
                                 </div>
                             </div>
                             {editForm.errors.is_active && (

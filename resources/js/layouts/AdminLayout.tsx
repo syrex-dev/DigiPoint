@@ -550,7 +550,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     </div>
 
                     {/* Right: Quick Actions */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                         <PwaInstallPrompt role="admin" variant="button" appName={settings?.store_name ? `${settings.store_name} Admin` : 'DigiPoint Admin'} iconUrl={settings?.store_favicon_path} />
 
                         <Link
@@ -570,19 +570,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                         <Link
                             href="/settings/profile"
-                            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover text-xs font-semibold text-text transition-colors border border-transparent hover:border-border"
+                            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover text-xs font-semibold text-text transition-colors border border-transparent hover:border-border shrink-0"
                             title="Pengaturan akun & profil"
                         >
-                            <div className="w-6 h-6 rounded-full bg-accent/10 border border-accent/30 text-accent-text flex items-center justify-center text-[11px] font-bold">
+                            <div className="w-6 h-6 rounded-full bg-accent/10 border border-accent/30 text-accent-text flex items-center justify-center text-[11px] font-bold shrink-0">
                                 {auth?.user?.name ? auth.user.name.charAt(0).toUpperCase() : 'A'}
                             </div>
-                            <span className="truncate max-w-[130px]">{auth?.user?.name || 'Admin'}</span>
+                            <span className="truncate max-w-[140px] font-medium">{auth?.user?.name || 'Admin'}</span>
                             {isOwner ? (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning border border-warning/30">
+                                <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning border border-warning/30">
                                     Owner
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-accent/10 text-accent-text border border-accent/30">
+                                <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-accent/10 text-accent-text border border-accent/30">
                                     Admin
                                 </span>
                             )}
