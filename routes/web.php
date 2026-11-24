@@ -48,8 +48,9 @@ Route::post('/cek-pesanan', [TrackingController::class, 'search'])
 Route::inertia('/syarat-ketentuan', 'static/Terms')->name('terms');
 Route::inertia('/kebijakan-privasi', 'static/Privacy')->name('privacy');
 
-// Public Telegram Webhook (Handled automatically by TelegramBotService)
-Route::post('/telegram/webhook', [\App\Http\Controllers\Telegram\TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
+// Telegram Webhook (Handled automatically by TelegramBotService, accepts POST updates and GET status)
+Route::match(['get', 'post'], '/telegram/webhook', [\App\Http\Controllers\Telegram\TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
+Route::match(['get', 'post'], '/telegram/webhook/', [\App\Http\Controllers\Telegram\TelegramWebhookController::class, 'handle']);
 
 // In-App Chatbot API (Zero-daemon, 24/7 in-browser customer support)
 Route::post('/api/chat-bot/message', [\App\Http\Controllers\Api\InAppChatBotController::class, 'handle'])

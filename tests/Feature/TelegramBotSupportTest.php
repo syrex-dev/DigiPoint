@@ -42,6 +42,20 @@ class TelegramBotSupportTest extends TestCase
         $response->assertJson(['ok' => true]);
     }
 
+    public function test_webhook_handles_get_request_for_browser_status_check(): void
+    {
+        // JSON check
+        $jsonResponse = $this->getJson('/telegram/webhook');
+        $jsonResponse->assertStatus(200);
+        $jsonResponse->assertJson(['ok' => true, 'status' => 'active']);
+
+        // HTML check
+        $htmlResponse = $this->get('/telegram/webhook', ['Accept' => 'text/html']);
+        $htmlResponse->assertStatus(200);
+        $htmlResponse->assertSee('STATUS: WEBHOOK AKTIF');
+        $htmlResponse->assertSee('Webhook Telegram');
+    }
+
     public function test_webhook_handles_start_command(): void
     {
         $payload = [
