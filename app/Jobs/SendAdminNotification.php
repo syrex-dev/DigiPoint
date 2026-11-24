@@ -75,7 +75,18 @@ class SendAdminNotification implements ShouldQueue
                 }
             }
 
-            $notifier->send($message);
+            $options = [
+                'reply_markup' => [
+                    'inline_keyboard' => [
+                        [
+                            ['text' => '⚡ Ambil & Proses', 'callback_data' => 'admin_claim:' . $order->invoice_code],
+                            ['text' => '📦 Buka di Web', 'url' => config('app.url') . '/admin/orders/' . $order->id],
+                        ],
+                    ],
+                ],
+            ];
+
+            $notifier->send($message, $options);
             return;
         }
 
@@ -100,7 +111,18 @@ class SendAdminNotification implements ShouldQueue
                 . "WA: {$phone}\n"
                 . "Status: Pembayaran Terverifikasi & Akun Aktif";
 
-            $notifier->send($message);
+            $options = [
+                'reply_markup' => [
+                    'inline_keyboard' => [
+                        [
+                            ['text' => '⚡ Ambil & Proses', 'callback_data' => 'admin_claim:' . $order->invoice_code],
+                            ['text' => '📦 Buka di Web', 'url' => config('app.url') . '/admin/orders/' . $order->id],
+                        ],
+                    ],
+                ],
+            ];
+
+            $notifier->send($message, $options);
             return;
         }
 
@@ -116,7 +138,17 @@ class SendAdminNotification implements ShouldQueue
                 . "Kategori: {$kind}\n"
                 . "Sisa Unit Tersedia: {$remaining}";
 
-            $notifier->send($message);
+            $options = [
+                'reply_markup' => [
+                    'inline_keyboard' => [
+                        [
+                            ['text' => '📦 Buka Kelola Stok', 'url' => config('app.url') . '/admin/accounts'],
+                        ],
+                    ],
+                ],
+            ];
+
+            $notifier->send($message, $options);
             return;
         }
 

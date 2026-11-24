@@ -58,7 +58,7 @@ class AdminOrderController extends Controller
         ]);
     }
 
-    public function show(Order $order): Response
+    public function show(Request $request, Order $order): Response
     {
         $order->load([
             'product',
@@ -73,6 +73,8 @@ class AdminOrderController extends Controller
             ->where('kind', $order->order_type->value)
             ->where('status', AccountStatus::AVAILABLE)
             ->get(['id', 'credential', 'note', 'created_at']);
+
+        $currentUserId = $request->user()?->id;
 
         return Inertia::render('admin/orders/Show', [
             'order' => [
@@ -103,6 +105,11 @@ class AdminOrderController extends Controller
                 'status' => $order->status->value,
                 'status_label' => $order->status->label(),
                 'status_note' => $order->status_note,
+                'claimed_by_name' => $order->claimed_by_name,
+                'claimed_by_id' => $order->claimed_by_id,
+                'claimed_at' => $order->claimed_at?->toIso8601String(),
+                'fulfilled_by_name' => $order->fulfilled_by_name,
+                'is_claimed_by_me' => $order->claimed_by_id === ('user:' . $currentUserId),
                 'payment_expires_at' => $order->payment_expires_at?->toIso8601String(),
                 'access_starts_at' => $order->access_starts_at?->toIso8601String(),
                 'access_expires_at' => $order->access_expires_at?->toIso8601String(),
@@ -140,6 +147,87 @@ class AdminOrderController extends Controller
         return Storage::disk('private')->response($order->payment_proof_path);
     }
 
+    public function claim(Request $request, Order $order): RedirectResponse
+    {
+        $currentUser = $request->user();
+        $adminName = $currentUser?->name ?: ('Admin #' . ($currentUser?->id ?? '1'));
+        $adminId = 'user:' . ($currentUser?->id ?? '1');
+
+        if ($order->claimed_by_name && $order->claimed_by_id !== $adminId && ! $request->boolean('force')) {
+            return back()->withErrors([
+                'claim' => "Pesanan ini sedang diproses oleh {$order->claimed_by_name}. Gunakan tombol Ambil Alih jika Anda ingin menggantikan.",
+            ]);
+        }
+
+        $isTakeover = $order->claimed_by_name && $order->claimed_by_id !== $adminId;
+        $previousAdmin = $order->claimed_by_name;
+
+        $order->update([
+            'claimed_by_name' => $adminName,
+            'claimed_by_id' => $adminId,
+            'claimed_at' => now(),
+        ]);
+
+        $note = $isTakeover
+            ? "Pesanan dialihkan ke {$adminName} (sebelumnya: {$previousAdmin})."
+            : "Pesanan diambil untuk diproses oleh {$adminName}.";
+
+        $order->events()->create([
+            'from_status' => $order->status,
+            'to_status' => $order->status,
+            'actor' => 'admin:' . ($currentUser?->id ?? '1'),
+            'note' => $note,
+        ]);
+
+        // Broadcast to Telegram
+        $broadcastMsg = $isTakeover
+            ? "🔄 <b>[PENGALIHAN PENANGANAN PESANAN]</b>\n"
+                . "Invoice: <code>{$order->invoice_code}</code>\n"
+                . "Layanan: {$order->product?->name} ({$order->variant?->name})\n"
+                . "Status: Dialihkan ke <b>{$adminName}</b> (sebelumnya: {$previousAdmin})."
+            : "⚡ <b>[UPDATE PENANGANAN PESANAN]</b>\n"
+                . "Invoice: <code>{$order->invoice_code}</code>\n"
+                . "Layanan: {$order->product?->name} ({$order->variant?->name})\n"
+                . "Status: Sedang diproses oleh <b>{$adminName}</b>.\n"
+                . "<i>Admin lain tidak perlu memproses pesanan ini.</i>";
+
+        try {
+            app(\App\Services\Notification\TelegramChannel::class)->send($broadcastMsg);
+        } catch (\Throwable $e) {}
+
+        return back()->with('success', $isTakeover ? "Pesanan berhasil dialihkan ke Anda." : "Pesanan berhasil diambil untuk diproses.");
+    }
+
+    public function release(Request $request, Order $order): RedirectResponse
+    {
+        $currentUser = $request->user();
+        $adminName = $currentUser?->name ?: ('Admin #' . ($currentUser?->id ?? '1'));
+
+        $order->update([
+            'claimed_by_name' => null,
+            'claimed_by_id' => null,
+            'claimed_at' => null,
+        ]);
+
+        $order->events()->create([
+            'from_status' => $order->status,
+            'to_status' => $order->status,
+            'actor' => 'admin:' . ($currentUser?->id ?? '1'),
+            'note' => "Penanganan pesanan dilepas kembali ke antrean oleh {$adminName}.",
+        ]);
+
+        $broadcastMsg = "ℹ️ <b>[PENANGANAN PESANAN DILEPAS]</b>\n"
+            . "Invoice: <code>{$order->invoice_code}</code>\n"
+            . "Layanan: {$order->product?->name} ({$order->variant?->name})\n"
+            . "Status: Dilepas kembali ke antrean oleh <b>{$adminName}</b>.";
+
+        try {
+            app(\App\Services\Notification\TelegramChannel::class)->send($broadcastMsg);
+        } catch (\Throwable $e) {}
+
+        return back()->with('success', "Penanganan pesanan berhasil dilepas kembali ke antrean.");
+    }
+
     public function approve(Request $request, Order $order, ApproveOrder $action): RedirectResponse
     {
         $validated = $request->validate([
@@ -151,6 +239,7 @@ class AdminOrderController extends Controller
 
         $newAccountId = ! empty($validated['account_id']) ? (int) $validated['account_id'] : null;
         $actor = 'admin:' . $request->user()->id;
+        $adminName = $request->user()->name ?: ('Admin #' . $request->user()->id);
 
         try {
             $action->handle(
@@ -161,7 +250,24 @@ class AdminOrderController extends Controller
                 $validated['delivery_message'] ?? null,
                 $validated['fulfillment_status'] ?? null
             );
-            return back()->with('success', "Pesanan {$order->invoice_code} berhasil disetujui.");
+
+            $order->update([
+                'fulfilled_by_name' => $adminName,
+                'fulfilled_at' => now(),
+            ]);
+
+            // Broadcast notification to all Telegram Admins
+            $broadcastMsg = "✅ <b>[PESANAN SELESAI DISETUJUI & DIKIRIM]</b>\n"
+                . "Invoice: <code>{$order->invoice_code}</code>\n"
+                . "Layanan: {$order->product?->name} ({$order->variant?->name})\n"
+                . "Total: Rp " . number_format($order->total_amount, 0, ',', '.') . "\n"
+                . "Diproses & diselesaikan oleh: <b>{$adminName}</b>.";
+
+            try {
+                app(\App\Services\Notification\TelegramChannel::class)->send($broadcastMsg);
+            } catch (\Throwable $e) {}
+
+            return back()->with('success', "Pesanan {$order->invoice_code} berhasil disetujui oleh {$adminName}.");
         } catch (\Throwable $e) {
             return back()->withErrors(['action' => $e->getMessage()]);
         }
@@ -179,12 +285,14 @@ class AdminOrderController extends Controller
         ]);
 
         $actor = 'admin:' . $request->user()->id;
+        $adminName = $request->user()->name ?: ('Admin #' . $request->user()->id);
 
         $order->update([
             'delivery_link' => $validated['delivery_link'] ?? null,
             'delivery_message' => $validated['delivery_message'] ?? null,
             'fulfillment_status' => $validated['fulfillment_status'],
             'fulfilled_at' => now(),
+            'fulfilled_by_name' => $adminName,
         ]);
 
         $statusLabel = match ($validated['fulfillment_status']) {
@@ -201,8 +309,18 @@ class AdminOrderController extends Controller
             'from_status' => $order->status,
             'to_status' => $order->status,
             'actor' => $actor,
-            'note' => "Pengiriman diperbarui oleh admin. Status: {$statusLabel}." . (! empty($order->delivery_link) ? ' (Link dilampirkan)' : ''),
+            'note' => "Pengiriman diperbarui oleh {$adminName}. Status: {$statusLabel}." . (! empty($order->delivery_link) ? ' (Link dilampirkan)' : ''),
         ]);
+
+        // Broadcast notification to all Telegram Admins
+        $broadcastMsg = "📦 <b>[STATUS PENGIRIMAN DIPERBARUI]</b>\n"
+            . "Invoice: <code>{$order->invoice_code}</code>\n"
+            . "Status Pengiriman: {$statusLabel}\n"
+            . "Telah dikirim/diproses oleh: <b>{$adminName}</b>.";
+
+        try {
+            app(\App\Services\Notification\TelegramChannel::class)->send($broadcastMsg);
+        } catch (\Throwable $e) {}
 
         return back()->with('success', "Data pengiriman untuk pesanan {$order->invoice_code} berhasil diperbarui.");
     }

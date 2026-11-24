@@ -12,7 +12,10 @@ import {
     X,
     RefreshCw,
     Volume2,
-    VolumeX
+    VolumeX,
+    UserCheck,
+    Clock,
+    CheckCircle2
 } from 'lucide-react';
 
 interface OrderItem {
@@ -25,6 +28,9 @@ interface OrderItem {
     total_amount: number;
     status: string;
     payment_proof_path: string | null;
+    claimed_by_name?: string | null;
+    claimed_at?: string | null;
+    fulfilled_by_name?: string | null;
     created_at: string;
 }
 
@@ -479,7 +485,29 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                                         {formatRupiah(order.total_amount)}
                                                     </td>
                                                     <td className="py-3 px-3">
-                                                        {renderStatusBadge(order.status)}
+                                                        <div className="space-y-1">
+                                                            {renderStatusBadge(order.status)}
+                                                            {order.fulfilled_by_name ? (
+                                                                <div className="flex items-center gap-1 text-[10px] text-text-muted">
+                                                                    <CheckCircle2 className="w-3 h-3 text-success shrink-0" />
+                                                                    <span className="truncate max-w-[130px]" title={order.fulfilled_by_name}>
+                                                                        Dikirim: {order.fulfilled_by_name}
+                                                                    </span>
+                                                                </div>
+                                                            ) : order.claimed_by_name ? (
+                                                                <div className="flex items-center gap-1 text-[10px] text-accent-text font-medium bg-accent/10 px-1.5 py-0.5 rounded border border-accent/25 max-w-[140px]">
+                                                                    <UserCheck className="w-3 h-3 shrink-0" />
+                                                                    <span className="truncate" title={order.claimed_by_name}>
+                                                                        Diproses: {order.claimed_by_name}
+                                                                    </span>
+                                                                </div>
+                                                            ) : isVerifying ? (
+                                                                <div className="flex items-center gap-1 text-[10px] text-warning bg-warning/10 px-1.5 py-0.5 rounded border border-warning/25 max-w-[120px]">
+                                                                    <Clock className="w-3 h-3 shrink-0" />
+                                                                    <span>Belum diambil</span>
+                                                                </div>
+                                                            ) : null}
+                                                        </div>
                                                     </td>
                                                     <td className="py-3 px-3">
                                                         {order.payment_proof_path ? (
@@ -532,7 +560,25 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                                                 <span className="font-mono font-bold text-xs text-text">
                                                     {order.invoice_code}
                                                 </span>
-                                                {renderStatusBadge(order.status)}
+                                                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                                    {renderStatusBadge(order.status)}
+                                                    {order.fulfilled_by_name ? (
+                                                        <span className="text-[10px] text-text-muted flex items-center gap-0.5">
+                                                            <CheckCircle2 className="w-3 h-3 text-success" />
+                                                            {order.fulfilled_by_name}
+                                                        </span>
+                                                    ) : order.claimed_by_name ? (
+                                                        <span className="text-[10px] text-accent-text font-medium bg-accent/10 px-1.5 py-0.5 rounded border border-accent/25 flex items-center gap-1">
+                                                            <UserCheck className="w-3 h-3" />
+                                                            {order.claimed_by_name}
+                                                        </span>
+                                                    ) : isVerifying ? (
+                                                        <span className="text-[10px] text-warning bg-warning/10 px-1.5 py-0.5 rounded border border-warning/25 flex items-center gap-1">
+                                                            <Clock className="w-3 h-3" />
+                                                            Belum diambil
+                                                        </span>
+                                                    ) : null}
+                                                </div>
                                             </div>
 
                                             <div className="text-xs">

@@ -33,6 +33,7 @@ class Setting extends Model
         'telegram_bot_token',
         'telegram_bot_username',
         'telegram_chat_id',
+        'telegram_admins',
         'chat_support_mode',
     ];
 
@@ -48,7 +49,56 @@ class Setting extends Model
             'telegram_active' => 'boolean',
             'telegram_admin_bot_token' => 'encrypted',
             'telegram_bot_token' => 'encrypted',
+            'telegram_admins' => 'array',
         ];
+    }
+
+    /**
+     * Get list of registered telegram admins.
+     * @return array<int, array{chat_id: string, name: string, username?: ?string}>
+     */
+    public function getTelegramAdminList(): array
+    {
+        $admins = $this->telegram_admins;
+        if (is_array($admins) && ! empty($admins)) {
+            return array_values(array_filter($admins, fn ($a) => is_array($a) && ! empty($a['chat_id'])));
+        }
+
+        // Fallback: parse telegram_chat_id
+        if (! empty($this->telegram_chat_id)) {
+            $chatIds = array_filter(array_map('trim', preg_split('/[\r\n,]+/', (string) $this->telegram_chat_id)));
+            $result = [];
+            $i = 1;
+            foreach ($chatIds as $cid) {
+                $result[] = [
+                    'chat_id' => (string) $cid,
+                    'name' => "Admin {$i}",
+                    'username' => null,
+                ];
+                $i++;
+            }
+            return $result;
+        }
+
+        return [];
+    }
+
+    /**
+     * Get array of all admin chat IDs.
+     * @return string[]
+     */
+    public function getTelegramAdminChatIds(): array
+    {
+        $list = $this->getTelegramAdminList();
+        if (! empty($list)) {
+            return array_values(array_unique(array_column($list, 'chat_id')));
+        }
+
+        if (! empty($this->telegram_chat_id)) {
+            return array_values(array_filter(array_map('trim', preg_split('/[\r\n,]+/', (string) $this->telegram_chat_id))));
+        }
+
+        return [];
     }
 
     public static function current(): self

@@ -73,6 +73,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/orders/{order}/proof', [\App\Http\Controllers\Admin\AdminOrderController::class, 'proof'])->name('orders.proof');
     Route::post('/orders/{order}/approve', [\App\Http\Controllers\Admin\AdminOrderController::class, 'approve'])->name('orders.approve');
     Route::post('/orders/{order}/fulfill', [\App\Http\Controllers\Admin\AdminOrderController::class, 'fulfill'])->name('orders.fulfill');
+    Route::post('/orders/{order}/claim', [\App\Http\Controllers\Admin\AdminOrderController::class, 'claim'])->name('orders.claim');
+    Route::post('/orders/{order}/release', [\App\Http\Controllers\Admin\AdminOrderController::class, 'release'])->name('orders.release');
     Route::post('/orders/{order}/reject', [\App\Http\Controllers\Admin\AdminOrderController::class, 'reject'])->name('orders.reject');
     Route::post('/orders/{order}/reactivate', [\App\Http\Controllers\Admin\AdminOrderController::class, 'reactivate'])->name('orders.reactivate');
     Route::post('/orders/{order}/replace-account', [\App\Http\Controllers\Admin\AdminOrderController::class, 'replaceAccount'])->name('orders.replace-account');

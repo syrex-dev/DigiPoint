@@ -31,6 +31,9 @@ import {
     Bell,
     Bot,
     ExternalLink,
+    Users,
+    UserCheck,
+    UserPlus,
 } from 'lucide-react';
 
 interface QuotaOverride {
@@ -71,6 +74,11 @@ interface SettingsProps {
         telegram_admin_has_token?: boolean;
         telegram_admin_token_masked?: string;
         telegram_chat_id?: string;
+        telegram_admins?: Array<{
+            chat_id: string;
+            name: string;
+            username?: string | null;
+        }>;
         telegram_bot_username?: string | null;
         chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
         webhook_url?: string;
@@ -142,6 +150,11 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_admin_bot_token: string;
         telegram_bot_token: string;
         telegram_chat_id: string;
+        telegram_admins: Array<{
+            chat_id: string;
+            name: string;
+            username?: string | null;
+        }>;
         telegram_bot_username: string;
         chat_support_mode: 'telegram' | 'whatsapp' | 'both';
     }>({
@@ -175,6 +188,15 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         telegram_admin_bot_token: settings.telegram_admin_token_masked || '',
         telegram_bot_token: settings.telegram_token_masked || '',
         telegram_chat_id: settings.telegram_chat_id || '',
+        telegram_admins: (settings.telegram_admins && settings.telegram_admins.length > 0)
+            ? settings.telegram_admins
+            : (settings.telegram_chat_id
+                ? settings.telegram_chat_id.split(/[\r\n,]+/).filter(Boolean).map((id, idx) => ({
+                    chat_id: id.trim(),
+                    name: `Admin ${idx + 1}`,
+                    username: null,
+                }))
+                : []),
         telegram_bot_username: settings.telegram_bot_username || '',
         chat_support_mode: settings.chat_support_mode || 'telegram',
     });
@@ -202,6 +224,52 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     const [testFeedback, setTestFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [isSettingUpWebhook, setIsSettingUpWebhook] = useState(false);
     const [webhookFeedback, setWebhookFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+    const [newAdminName, setNewAdminName] = useState('');
+    const [newAdminChatId, setNewAdminChatId] = useState('');
+    const [showAddAdmin, setShowAddAdmin] = useState(false);
+
+    const handleAddAdmin = (chatId: string, name: string, username?: string | null) => {
+        const cleanId = chatId.trim();
+        const cleanName = name.trim() || `Admin ${generalData.telegram_admins.length + 1}`;
+        if (!cleanId) return;
+
+        if (generalData.telegram_admins.some(a => a.chat_id === cleanId)) {
+            setDetectFeedback({
+                type: 'error',
+                message: `Chat ID ${cleanId} sudah ada di dalam daftar admin.`,
+            });
+            return;
+        }
+
+        const updatedAdmins = [
+            ...generalData.telegram_admins,
+            { chat_id: cleanId, name: cleanName, username: username || null },
+        ];
+
+        setGeneralData((prev) => ({
+            ...prev,
+            telegram_admins: updatedAdmins,
+            telegram_chat_id: updatedAdmins.map(a => a.chat_id).join('\n'),
+        }));
+
+        setNewAdminName('');
+        setNewAdminChatId('');
+        setShowAddAdmin(false);
+        setDetectFeedback({
+            type: 'success',
+            message: `${cleanName} (${cleanId}) berhasil ditambahkan ke daftar admin. Jangan lupa klik Simpan Pengaturan.`,
+        });
+    };
+
+    const handleRemoveAdmin = (chatIdToRemove: string) => {
+        const updatedAdmins = generalData.telegram_admins.filter(a => a.chat_id !== chatIdToRemove);
+        setGeneralData((prev) => ({
+            ...prev,
+            telegram_admins: updatedAdmins,
+            telegram_chat_id: updatedAdmins.map(a => a.chat_id).join('\n'),
+        }));
+    };
 
     const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -267,6 +335,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             remove_favicon: generalData.remove_favicon ? 1 : 0,
             telegram_active: generalData.telegram_active ? 1 : 0,
             telegram_chat_id: generalData.telegram_chat_id,
+            telegram_admins: generalData.telegram_admins,
             telegram_bot_username: generalData.telegram_bot_username,
             chat_support_mode: generalData.chat_support_mode,
         };
@@ -1076,29 +1145,146 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                     <span className="text-[11px] text-text-3 block">Dapatkan token bot admin dari @BotFather di Telegram. Bot ini tidak memerlukan webhook.</span>
                                 </div>
 
-                                <div className="space-y-1.5">
+                                <div className="space-y-3 pt-1">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-semibold text-text block">
-                                            Telegram Chat ID Admin
-                                        </label>
+                                        <div>
+                                            <label className="text-xs font-semibold text-text flex items-center gap-1.5">
+                                                <Users className="w-3.5 h-3.5 text-accent-text" />
+                                                <span>Daftar Admin Telegram (Multi-Admin)</span>
+                                                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-accent/15 text-accent-text font-bold">
+                                                    {generalData.telegram_admins.length} Admin
+                                                </span>
+                                            </label>
+                                            <p className="text-[11px] text-text-3 mt-0.5">
+                                                Semua admin terdaftar akan menerima notifikasi pesanan secara bersamaan dan dapat mengambil pesanan tanpa bentrok.
+                                            </p>
+                                        </div>
                                         <button
                                             type="button"
                                             onClick={handleDetectChatId}
                                             disabled={isDetectingChatId || (!generalData.telegram_admin_bot_token && !generalData.telegram_bot_token)}
-                                            className="text-xs text-accent-text font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                            className="text-xs text-accent-text font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
                                         >
                                             <RefreshCw className={`w-3.5 h-3.5 ${isDetectingChatId ? 'animate-spin' : ''}`} />
-                                            <span>{isDetectingChatId ? 'Mendeteksi...' : 'Deteksi Chat ID Otomatis'}</span>
+                                            <span>{isDetectingChatId ? 'Mendeteksi...' : 'Deteksi ID Otomatis'}</span>
                                         </button>
                                     </div>
 
-                                    <input
-                                        type="text"
-                                        value={generalData.telegram_chat_id}
-                                        onChange={(e) => setGeneralData({ ...generalData, telegram_chat_id: e.target.value })}
-                                        className="w-full h-9 px-3 text-xs bg-surface-2 border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
-                                        placeholder="123456789 atau -1001234567890"
-                                    />
+                                    {/* Registered Admins List */}
+                                    <div className="space-y-2">
+                                        {generalData.telegram_admins.length === 0 ? (
+                                            <div className="p-3.5 rounded-xl border border-dashed border-border bg-surface-2 text-center text-xs text-text-3">
+                                                Belum ada Admin Telegram yang terdaftar. Gunakan tombol deteksi otomatis atau tambah manual di bawah.
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-1.5">
+                                                {generalData.telegram_admins.map((adm, idx) => (
+                                                    <div
+                                                        key={adm.chat_id || idx}
+                                                        className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-surface border border-border hover:border-border-strong transition-colors"
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <div className="w-7 h-7 rounded-full bg-accent/15 text-accent-text flex items-center justify-center shrink-0 border border-accent/25">
+                                                                <UserCheck className="w-3.5 h-3.5" />
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                                    <span className="text-xs font-semibold text-text truncate">
+                                                                        {adm.name}
+                                                                    </span>
+                                                                    {adm.username && (
+                                                                        <span className="text-[10px] text-accent-text">
+                                                                            @{adm.username.replace(/^@/, '')}
+                                                                        </span>
+                                                                    )}
+                                                                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-success/15 text-success font-medium">
+                                                                        Aktif
+                                                                    </span>
+                                                                </div>
+                                                                <div className="text-[11px] font-mono text-text-3 mt-0.5">
+                                                                    ID: {adm.chat_id}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveAdmin(adm.chat_id)}
+                                                            className="p-1.5 text-text-3 hover:text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer shrink-0"
+                                                            title={`Hapus ${adm.name}`}
+                                                        >
+                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Add Admin Manual Form / Trigger */}
+                                    {!showAddAdmin ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowAddAdmin(true)}
+                                            className="inline-flex items-center gap-1.5 text-xs text-accent-text font-semibold hover:underline cursor-pointer pt-1"
+                                        >
+                                            <UserPlus className="w-3.5 h-3.5" />
+                                            <span>+ Tambah ID Admin Manual</span>
+                                        </button>
+                                    ) : (
+                                        <div className="p-3 bg-surface-2 border border-border rounded-xl space-y-2.5 animate-in fade-in duration-150">
+                                            <div className="flex items-center justify-between text-xs font-semibold text-text">
+                                                <span>Tambah Admin Telegram Manual</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAddAdmin(false)}
+                                                    className="text-text-3 hover:text-text cursor-pointer"
+                                                >
+                                                    <X className="w-3.5 h-3.5" />
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <div>
+                                                    <label className="text-[11px] text-text-2 block mb-1">Nama / Label Admin</label>
+                                                    <input
+                                                        type="text"
+                                                        value={newAdminName}
+                                                        onChange={(e) => setNewAdminName(e.target.value)}
+                                                        placeholder="Contoh: Admin 2 (Rizky)"
+                                                        className="w-full h-8 px-2.5 text-xs bg-surface border border-border rounded-lg text-text focus:outline-none focus:border-accent"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[11px] text-text-2 block mb-1">Telegram User / Chat ID</label>
+                                                    <input
+                                                        type="text"
+                                                        value={newAdminChatId}
+                                                        onChange={(e) => setNewAdminChatId(e.target.value)}
+                                                        placeholder="Contoh: 123456789"
+                                                        className="w-full h-8 px-2.5 text-xs bg-surface border border-border rounded-lg text-text focus:outline-none focus:border-accent font-mono"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="flex justify-end gap-2 pt-1">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setShowAddAdmin(false)}
+                                                >
+                                                    Batal
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={!newAdminChatId.trim()}
+                                                    onClick={() => handleAddAdmin(newAdminChatId, newAdminName)}
+                                                >
+                                                    Tambahkan Admin
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {detectFeedback && (
                                         <div className={`p-2.5 rounded-lg text-xs mt-1.5 flex items-start gap-2 ${
@@ -1111,27 +1297,42 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                         </div>
                                     )}
 
-                                    {detectedChats.length > 1 && (
+                                    {detectedChats.length > 0 && (
                                         <div className="p-3 bg-surface-2 border border-border rounded-xl space-y-2 mt-2">
-                                            <span className="text-xs font-bold text-text block">Pilih Obrolan:</span>
-                                            {detectedChats.map((c) => (
-                                                <div key={c.id} className="flex items-center justify-between text-xs p-2 bg-surface rounded-lg border border-border">
-                                                    <div>
-                                                        <span className="font-semibold text-text">{c.name}</span>
-                                                        <span className="text-text-3 font-mono ml-2">({c.id})</span>
-                                                    </div>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            setGeneralData((prev) => ({ ...prev, telegram_chat_id: String(c.id) }));
-                                                            setDetectedChats([]);
-                                                        }}
-                                                    >
-                                                        Gunakan
-                                                    </Button>
-                                                </div>
-                                            ))}
+                                            <span className="text-xs font-bold text-text block">
+                                                Hasil Deteksi Interaksi Bot Terkini ({detectedChats.length} Ditemukan):
+                                            </span>
+                                            <p className="text-[11px] text-text-3">
+                                                Akun yang baru saja mengirim <code>/start</code> atau pesan ke bot admin:
+                                            </p>
+                                            <div className="space-y-1.5 mt-2">
+                                                {detectedChats.map((c) => {
+                                                    const isAlreadyAdded = generalData.telegram_admins.some(a => a.chat_id === String(c.id));
+                                                    return (
+                                                        <div key={c.id} className="flex items-center justify-between text-xs p-2 bg-surface rounded-lg border border-border gap-2">
+                                                            <div className="min-w-0">
+                                                                <span className="font-semibold text-text">{c.name}</span>
+                                                                {c.username && <span className="text-accent-text ml-1.5 text-[11px]">{c.username}</span>}
+                                                                <span className="text-text-3 font-mono ml-2 text-[11px]">({c.id})</span>
+                                                            </div>
+                                                            {isAlreadyAdded ? (
+                                                                <span className="text-[11px] text-accent-text font-semibold flex items-center gap-1 shrink-0 px-2 py-1 bg-accent/10 rounded">
+                                                                    <Check className="w-3.5 h-3.5" /> Terdaftar
+                                                                </span>
+                                                            ) : (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    onClick={() => handleAddAdmin(String(c.id), c.name, c.username)}
+                                                                    className="shrink-0"
+                                                                >
+                                                                    + Tambahkan
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
                                     )}
                                 </div>

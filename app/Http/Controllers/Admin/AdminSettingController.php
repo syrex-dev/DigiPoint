@@ -79,6 +79,7 @@ class AdminSettingController extends Controller
                 'telegram_admin_has_token' => ! empty($rawAdminToken),
                 'telegram_admin_token_masked' => $adminTokenMasked,
                 'telegram_chat_id' => $chatId,
+                'telegram_admins' => $setting->getTelegramAdminList(),
                 'telegram_bot_username' => $setting->telegram_bot_username,
                 'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
                 'webhook_url' => url('/telegram/webhook'),
@@ -131,6 +132,10 @@ class AdminSettingController extends Controller
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
             'telegram_bot_username' => ['nullable', 'string', 'max:100'],
             'telegram_chat_id' => ['nullable', 'string', 'max:1000'],
+            'telegram_admins' => ['nullable', 'array'],
+            'telegram_admins.*.chat_id' => ['required', 'string', 'max:100'],
+            'telegram_admins.*.name' => ['required', 'string', 'max:100'],
+            'telegram_admins.*.username' => ['nullable', 'string', 'max:100'],
             'chat_support_mode' => ['nullable', 'string', 'in:telegram,whatsapp,both'],
         ], [
             'max_daily_rent_quota.required' => 'Batas kuota sewa harian wajib diisi.',
@@ -174,6 +179,29 @@ class AdminSettingController extends Controller
             'telegram_chat_id' => ! empty($validated['telegram_chat_id']) ? trim($validated['telegram_chat_id']) : null,
             'chat_support_mode' => $validated['chat_support_mode'] ?? $setting->chat_support_mode ?? 'telegram',
         ];
+
+        if ($request->has('telegram_admins')) {
+            $adminsInput = $request->input('telegram_admins');
+            if (is_array($adminsInput)) {
+                $cleanedAdmins = [];
+                $chatIds = [];
+                foreach ($adminsInput as $adm) {
+                    if (is_array($adm) && ! empty($adm['chat_id'])) {
+                        $cid = trim((string) $adm['chat_id']);
+                        $cleanedAdmins[] = [
+                            'chat_id' => $cid,
+                            'name' => trim((string) ($adm['name'] ?? 'Admin')),
+                            'username' => ! empty($adm['username']) ? ltrim(trim((string) $adm['username']), '@') : null,
+                        ];
+                        $chatIds[] = $cid;
+                    }
+                }
+                $updateData['telegram_admins'] = $cleanedAdmins;
+                if (! empty($chatIds)) {
+                    $updateData['telegram_chat_id'] = implode("\n", array_unique($chatIds));
+                }
+            }
+        }
 
         if ($request->has('telegram_bot_username')) {
             $rawUsername = trim($request->input('telegram_bot_username', ''));
@@ -405,14 +433,19 @@ class AdminSettingController extends Controller
             ]);
         }
 
+        $successCount = count($chatIds) - $failedCount;
+        $successMsg = $successCount > 1 
+            ? "Tes notifikasi berhasil dikirim ke {$successCount} Admin Telegram!"
+            : "Tes notifikasi Telegram berhasil dikirim ke bot!";
+
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Tes notifikasi Telegram berhasil dikirim ke bot!',
+                'message' => $successMsg,
             ]);
         }
 
-        return back()->with('success', 'Tes notifikasi Telegram berhasil dikirim ke bot.');
+        return back()->with('success', $successMsg);
     }
 
     public function detectTelegramChatId(Request $request): \Illuminate\Http\JsonResponse

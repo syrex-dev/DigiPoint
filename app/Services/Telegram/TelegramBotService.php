@@ -171,6 +171,65 @@ class TelegramBotService
         $chatId = $query['message']['chat']['id'] ?? ($from['id'] ?? null);
         $firstName = $from['first_name'] ?? 'Sahabat DigiPoint';
 
+        if (str_starts_with($data, 'admin_claim:')) {
+            $invoiceCode = substr($data, 12);
+            $userId = (string) ($from['id'] ?? '');
+            $adminFullName = trim(($from['first_name'] ?? '') . ' ' . ($from['last_name'] ?? ''));
+            $username = isset($from['username']) ? '@' . $from['username'] : '';
+            $adminDisplay = $adminFullName ?: ($username ?: "Admin #{$userId}");
+
+            $order = Order::with(['product', 'variant'])->where('invoice_code', $invoiceCode)->first();
+            if (! $order) {
+                $this->answerCallbackQuery($queryId, 'Pesanan tidak ditemukan.', true);
+                return;
+            }
+
+            if ($order->claimed_by_name && $order->claimed_by_id !== "tg:{$userId}") {
+                $this->answerCallbackQuery($queryId, "⛔ SUDAH DIAMBIL oleh {$order->claimed_by_name}! Jangan proses ganda.", true);
+                return;
+            }
+
+            if ($order->claimed_by_id === "tg:{$userId}") {
+                $this->answerCallbackQuery($queryId, "ℹ️ Anda sudah mengambil pesanan ini sebelumnya.", true);
+                return;
+            }
+
+            $order->update([
+                'claimed_by_name' => $adminDisplay,
+                'claimed_by_id' => "tg:{$userId}",
+                'claimed_at' => now(),
+            ]);
+
+            $order->events()->create([
+                'from_status' => $order->status,
+                'to_status' => $order->status,
+                'actor' => "telegram:{$userId}",
+                'note' => "Pesanan diambil via bot Telegram oleh {$adminDisplay}.",
+            ]);
+
+            $this->answerCallbackQuery($queryId, "✅ Berhasil! Anda sedang memproses pesanan {$invoiceCode}.", true);
+
+            // Broadcast to other admins
+            $setting = Setting::current();
+            $adminChatIds = $setting->getTelegramAdminChatIds();
+            $senderToken = ! empty($setting->telegram_admin_bot_token)
+                ? $setting->telegram_admin_bot_token
+                : $this->token;
+
+            $broadcastMsg = "⚡ <b>[UPDATE PENANGANAN PESANAN]</b>\n"
+                . "Invoice: <code>{$invoiceCode}</code>\n"
+                . "Layanan: {$order->product?->name} ({$order->variant?->name})\n"
+                . "Sedang diproses oleh: <b>{$adminDisplay}</b>\n\n"
+                . "<i>Admin lain tidak perlu memproses pesanan ini.</i>";
+
+            foreach ($adminChatIds as $cid) {
+                if ((string) $cid !== (string) $chatId) {
+                    $this->sendMessageWithToken($senderToken, $cid, $broadcastMsg);
+                }
+            }
+            return;
+        }
+
         $this->answerCallbackQuery($queryId);
 
         if (! $chatId) {

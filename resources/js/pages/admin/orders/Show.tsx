@@ -25,7 +25,9 @@ import {
     Link as LinkIcon,
     CheckCircle2,
     Mail,
-    Sparkles
+    Sparkles,
+    UserCheck,
+    Users
 } from 'lucide-react';
 
 interface AccountUnit {
@@ -71,6 +73,11 @@ interface OrderDetail {
     status: string;
     status_label: string;
     status_note?: string | null;
+    claimed_by_name?: string | null;
+    claimed_by_id?: string | null;
+    claimed_at?: string | null;
+    fulfilled_by_name?: string | null;
+    is_claimed_by_me?: boolean;
     payment_expires_at?: string | null;
     access_starts_at?: string | null;
     access_expires_at?: string | null;
@@ -111,6 +118,29 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
     const [isReplaceAccountOpen, setIsReplaceAccountOpen] = useState(false);
     const [replaceReason, setReplaceReason] = useState('');
     const [selectedReplaceAccountId, setSelectedReplaceAccountId] = useState<number | ''>('');
+
+    // Multi-admin Claim & Takeover states
+    const [isClaiming, setIsClaiming] = useState(false);
+    const [isTakeoverModalOpen, setIsTakeoverModalOpen] = useState(false);
+
+    const handleClaimOrder = (force: boolean = false) => {
+        setIsClaiming(true);
+        router.post(`/admin/orders/${order.id}/claim`, { force }, {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsClaiming(false);
+                setIsTakeoverModalOpen(false);
+            },
+        });
+    };
+
+    const handleReleaseOrder = () => {
+        setIsClaiming(true);
+        router.post(`/admin/orders/${order.id}/release`, {}, {
+            preserveScroll: true,
+            onFinish: () => setIsClaiming(false),
+        });
+    };
     const [isRevokeOpen, setIsRevokeOpen] = useState(false);
     const [revokeReason, setRevokeReason] = useState('');
     const [releaseStock, setReleaseStock] = useState(true);
@@ -518,6 +548,130 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Left 2 Columns: Order Details */}
                     <div className="lg:col-span-2 space-y-5">
+                        {/* Multi-Admin Anti-Collision & Claim Workflow Card */}
+                        {order.status !== 'CANCELLED' && order.status !== 'EXPIRED' && (
+                            <div className="bg-surface border border-border rounded-xl p-4 shadow-2xs space-y-3">
+                                <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
+                                    <div className="flex items-center gap-2">
+                                        <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                            order.fulfilled_by_name
+                                                ? 'bg-success/15 text-success'
+                                                : order.claimed_by_name
+                                                ? 'bg-accent/15 text-accent-text'
+                                                : 'bg-warning/15 text-warning'
+                                        }`}>
+                                            {order.fulfilled_by_name ? (
+                                                <CheckCircle2 className="w-4 h-4" />
+                                            ) : order.claimed_by_name ? (
+                                                <UserCheck className="w-4 h-4" />
+                                            ) : (
+                                                <Clock className="w-4 h-4" />
+                                            )}
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xs font-bold text-text flex items-center gap-1.5">
+                                                <span>Penanganan Order</span>
+                                                <span className="text-[10px] font-medium text-text-3 font-mono">
+                                                    (Multi-Admin Workflow)
+                                                </span>
+                                            </h3>
+                                            <p className="text-[11px] text-text-3">
+                                                Status penanganan real-time antar admin untuk mencegah pengiriman akun ganda.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {order.fulfilled_by_name ? (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success/10 text-success border border-success/25 shrink-0">
+                                            <Check className="w-3.5 h-3.5" />
+                                            Selesai Terkirim
+                                        </span>
+                                    ) : order.claimed_by_name ? (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent/10 text-accent-text border border-accent/25 shrink-0">
+                                            Sedang Diproses
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning/10 text-warning border border-warning/25 shrink-0">
+                                            Belum Diambil
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Content based on status */}
+                                {order.fulfilled_by_name ? (
+                                    <div className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between gap-3 text-xs">
+                                        <div>
+                                            <span className="text-text-3 block text-[11px]">Selesai Dikirim Oleh:</span>
+                                            <span className="font-semibold text-text text-sm">{order.fulfilled_by_name}</span>
+                                        </div>
+                                        {order.fulfilled_at && (
+                                            <div className="text-right text-[11px] text-text-3">
+                                                Waktu: {formatDate(order.fulfilled_at)}
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : order.claimed_by_name ? (
+                                    <div className={`p-3.5 rounded-lg border text-xs space-y-2.5 ${
+                                        order.is_claimed_by_me
+                                            ? 'bg-accent/10 border-accent/30 text-text'
+                                            : 'bg-warning/10 border-warning/30 text-text'
+                                    }`}>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="space-y-0.5">
+                                                <div className="font-bold flex items-center gap-1.5">
+                                                    {order.is_claimed_by_me ? (
+                                                        <span className="text-accent-text">Anda sedang memproses pesanan ini</span>
+                                                    ) : (
+                                                        <span className="text-warning">Sedang diproses oleh: {order.claimed_by_name}</span>
+                                                    )}
+                                                </div>
+                                                <p className="text-[11px] text-text-2">
+                                                    {order.is_claimed_by_me
+                                                        ? 'Admin lain melihat bahwa pesanan ini sedang Anda tangani. Pastikan menyelesaikan pengiriman akun atau link aktivasi.'
+                                                        : `Pesanan telah diambil oleh ${order.claimed_by_name} ${order.claimed_at ? `pada ${formatDate(order.claimed_at)}` : ''}. Harap tidak memproses ganda kecuali jika Anda mengambil alih.`
+                                                    }
+                                                </p>
+                                            </div>
+
+                                            {order.is_claimed_by_me ? (
+                                                <button
+                                                    type="button"
+                                                    disabled={isClaiming}
+                                                    onClick={handleReleaseOrder}
+                                                    className="px-3 py-1.5 rounded-lg bg-surface border border-border hover:bg-surface-hover text-text-2 hover:text-text text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                                                >
+                                                    {isClaiming ? 'Melepas...' : 'Lepas Pesanan'}
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled={isClaiming}
+                                                    onClick={() => setIsTakeoverModalOpen(true)}
+                                                    className="px-3 py-1.5 rounded-lg bg-warning text-on-warning hover:bg-warning/90 text-xs font-semibold shrink-0 cursor-pointer transition-colors shadow-xs"
+                                                >
+                                                    Ambil Alih Pesanan
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="p-3.5 rounded-lg bg-surface-2 border border-border flex items-center justify-between gap-3 text-xs">
+                                        <div>
+                                            <span className="font-semibold text-text block">Pesanan belum diambil oleh admin manapun.</span>
+                                            <span className="text-[11px] text-text-3">Ambil pesanan ini agar rekan admin Anda tahu Anda yang sedang mengerjakannya.</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={isClaiming}
+                                            onClick={() => handleClaimOrder(false)}
+                                            className="px-3.5 py-2 rounded-lg bg-accent text-on-accent hover:bg-accent-hover text-xs font-bold shrink-0 cursor-pointer transition-colors shadow-xs"
+                                        >
+                                            {isClaiming ? 'Mengambil...' : '⚡ Ambil & Proses Pesanan'}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                         {/* Status Note Banner if Rejected/Cancelled */}
                         {order.status_note && (
                             <div className="p-3.5 rounded-md bg-danger/10 border border-danger/30 text-xs text-text space-y-1">
@@ -1522,6 +1676,39 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
                                 className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold rounded transition-colors cursor-pointer"
                             >
                                 {isSubmitting ? 'Menyimpan...' : 'Simpan & Kirim'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isTakeoverModalOpen && (
+                <div className="fixed inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-surface border border-border rounded-2xl p-5 shadow-2xl max-w-sm w-full space-y-4">
+                        <div className="w-10 h-10 rounded-full bg-warning/15 text-warning flex items-center justify-center mx-auto">
+                            <AlertTriangle className="w-5 h-5" />
+                        </div>
+                        <div className="text-center space-y-1">
+                            <h4 className="text-sm font-bold text-text">Ambil Alih Penanganan Pesanan?</h4>
+                            <p className="text-xs text-text-2">
+                                Pesanan ini sebelumnya diambil oleh <strong>{order.claimed_by_name}</strong>. Mengambil alih akan memperbarui penanggung jawab dan memberi tahu rekan admin via Telegram.
+                            </p>
+                        </div>
+                        <div className="flex gap-2 justify-end pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsTakeoverModalOpen(false)}
+                                className="px-3 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isClaiming}
+                                onClick={() => handleClaimOrder(true)}
+                                className="px-3.5 py-1.5 bg-warning text-on-warning hover:bg-warning/90 text-xs font-semibold rounded cursor-pointer transition-colors"
+                            >
+                                {isClaiming ? 'Memproses...' : 'Ya, Ambil Alih'}
                             </button>
                         </div>
                     </div>
