@@ -81,6 +81,7 @@ interface SettingsProps {
         }>;
         telegram_bot_username?: string | null;
         chat_support_mode?: 'telegram' | 'whatsapp' | 'both';
+        feedback_retention_days?: number;
         webhook_url?: string;
     };
     overrides: QuotaOverride[];
@@ -157,6 +158,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
         }>;
         telegram_bot_username: string;
         chat_support_mode: 'telegram' | 'whatsapp' | 'both';
+        feedback_retention_days: number;
     }>({
         max_daily_rent_quota: settings.max_daily_rent_quota || 3,
         admin_whatsapp: settings.admin_whatsapp || '',
@@ -199,6 +201,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                 : []),
         telegram_bot_username: settings.telegram_bot_username || '',
         chat_support_mode: settings.chat_support_mode || 'telegram',
+        feedback_retention_days: settings.feedback_retention_days ?? 30,
     });
 
     const [logoPreview, setLogoPreview] = useState<string | null>(settings.store_logo_path || null);
@@ -338,6 +341,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
             telegram_admins: generalData.telegram_admins,
             telegram_bot_username: generalData.telegram_bot_username,
             chat_support_mode: generalData.chat_support_mode,
+            feedback_retention_days: generalData.feedback_retention_days,
         };
 
         if (generalData.telegram_admin_bot_token && !generalData.telegram_admin_bot_token.includes('•')) {
@@ -1447,6 +1451,33 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                     />
                                     <span className="text-[11px] text-text-3 block">
                                         Pilih saluran yang dibuka saat pembeli mengklik tombol bantuan / chat admin.
+                                    </span>
+                                </div>
+
+                                <div className="space-y-1.5 pt-2 border-t border-border">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-xs font-semibold text-text block">
+                                            Retensi & Pembersihan Otomatis Data Feedback
+                                        </label>
+                                        <span className="text-[10px] text-text-muted font-mono">
+                                            {generalData.feedback_retention_days === 0 ? 'Nonaktif' : `Hapus > ${generalData.feedback_retention_days} hari`}
+                                        </span>
+                                    </div>
+                                    <InAppSelect
+                                        value={String(generalData.feedback_retention_days)}
+                                        onChange={(val: string) => setGeneralData({ ...generalData, feedback_retention_days: parseInt(val, 10) || 0 })}
+                                        options={[
+                                            { value: '7', label: '7 Hari (Sangat Hemat Penyimpanan STB)' },
+                                            { value: '14', label: '14 Hari (Dianjurkan untuk STB 8GB)' },
+                                            { value: '30', label: '30 Hari (Default Standar)' },
+                                            { value: '60', label: '60 Hari' },
+                                            { value: '90', label: '90 Hari' },
+                                            { value: '0', label: 'Simpan Selamanya (Pembersihan Nonaktif)' },
+                                        ]}
+                                        fullWidth
+                                    />
+                                    <span className="text-[11px] text-text-3 block leading-relaxed">
+                                        Data feedback obrolan bot dan tiket kendala pembeli yang lebih lama dari batas hari ini akan otomatis dihapus setiap hari oleh sistem jadwal (*cron schedule*) agar tidak menumpuk dan tidak membebani kapasitas penyimpanan server STB.
                                     </span>
                                 </div>
 

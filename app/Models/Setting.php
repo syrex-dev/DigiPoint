@@ -35,6 +35,7 @@ class Setting extends Model
         'telegram_chat_id',
         'telegram_admins',
         'chat_support_mode',
+        'feedback_retention_days',
     ];
 
     protected function casts(): array
@@ -50,6 +51,7 @@ class Setting extends Model
             'telegram_admin_bot_token' => 'encrypted',
             'telegram_bot_token' => 'encrypted',
             'telegram_admins' => 'array',
+            'feedback_retention_days' => 'integer',
         ];
     }
 

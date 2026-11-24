@@ -109,6 +109,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Bot Feedbacks & Ticket Monitoring
     Route::get('/bot-feedbacks', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'index'])->name('bot-feedbacks.index');
+    Route::post('/bot-feedbacks/cleanup', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'cleanup'])->name('bot-feedbacks.cleanup');
     Route::patch('/bot-feedbacks/{feedback}/status', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'updateStatus'])->name('bot-feedbacks.update-status');
     Route::delete('/bot-feedbacks/{feedback}', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'destroy'])->name('bot-feedbacks.destroy');
 

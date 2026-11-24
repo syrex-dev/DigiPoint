@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 Schedule::command('orders:expire')->everyMinute();
 Schedule::command('accounts:release-rented')->everyFiveMinutes();
 Schedule::command('orders:remind-verifying')->everyFiveMinutes();
+Schedule::command('feedback:cleanup')->daily();

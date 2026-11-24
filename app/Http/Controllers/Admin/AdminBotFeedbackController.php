@@ -64,8 +64,24 @@ class AdminBotFeedbackController extends Controller
                 'active' => (bool) $setting->telegram_active,
                 'hasToken' => ! empty($setting->telegram_bot_token),
                 'adminChatConfigured' => ! empty($setting->telegram_chat_id),
+                'retentionDays' => (int) ($setting->feedback_retention_days ?? 30),
             ],
         ]);
+    }
+
+    public function cleanup(Request $request): RedirectResponse
+    {
+        $setting = Setting::current();
+        $days = $request->filled('days') ? (int) $request->input('days') : (int) ($setting->feedback_retention_days ?? 30);
+
+        if ($days <= 0) {
+            return back()->with('error', 'Retensi disetel 0 hari (simpan selamanya). Tentukan jumlah hari untuk pembersihan manual.');
+        }
+
+        $cutoff = now()->subDays($days);
+        $deleted = BotFeedback::where('created_at', '<', $cutoff)->delete();
+
+        return back()->with('success', "Berhasil membersihkan {$deleted} data feedback lama (dibuat sebelum {$cutoff->format('d/m/Y')}).");
     }
 
     public function updateStatus(Request $request, BotFeedback $feedback): RedirectResponse

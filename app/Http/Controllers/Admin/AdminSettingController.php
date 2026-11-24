@@ -82,6 +82,7 @@ class AdminSettingController extends Controller
                 'telegram_admins' => $setting->getTelegramAdminList(),
                 'telegram_bot_username' => $setting->telegram_bot_username,
                 'chat_support_mode' => $setting->chat_support_mode ?? 'telegram',
+                'feedback_retention_days' => (int) ($setting->feedback_retention_days ?? 30),
                 'webhook_url' => url('/telegram/webhook'),
             ],
             'overrides' => $overrides,
@@ -137,6 +138,7 @@ class AdminSettingController extends Controller
             'telegram_admins.*.name' => ['required', 'string', 'max:100'],
             'telegram_admins.*.username' => ['nullable', 'string', 'max:100'],
             'chat_support_mode' => ['nullable', 'string', 'in:telegram,whatsapp,both'],
+            'feedback_retention_days' => ['nullable', 'integer', 'min:0', 'max:365'],
         ], [
             'max_daily_rent_quota.required' => 'Batas kuota sewa harian wajib diisi.',
             'max_daily_rent_quota.min' => 'Batas kuota sewa minimal 1.',
@@ -178,6 +180,7 @@ class AdminSettingController extends Controller
             'telegram_active' => (bool) ($validated['telegram_active'] ?? false),
             'telegram_chat_id' => ! empty($validated['telegram_chat_id']) ? trim($validated['telegram_chat_id']) : null,
             'chat_support_mode' => $validated['chat_support_mode'] ?? $setting->chat_support_mode ?? 'telegram',
+            'feedback_retention_days' => isset($validated['feedback_retention_days']) ? (int) $validated['feedback_retention_days'] : (int) ($setting->feedback_retention_days ?? 30),
         ];
 
         if ($request->has('telegram_admins')) {

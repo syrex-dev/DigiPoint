@@ -65,6 +65,7 @@ interface IndexProps {
         active: boolean;
         hasToken: boolean;
         adminChatConfigured: boolean;
+        retentionDays?: number;
     };
 }
 
@@ -80,6 +81,10 @@ export default function BotFeedbacksIndex({
     const [selectedFeedback, setSelectedFeedback] = useState<BotFeedbackItem | null>(null);
     const [adminNote, setAdminNote] = useState('');
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+    const [isCleanupModalOpen, setIsCleanupModalOpen] = useState(false);
+    const [cleanupDays, setCleanupDays] = useState<number>(botInfo.retentionDays ?? 30);
+    const [isCleaning, setIsCleaning] = useState(false);
+    const [feedbackToDelete, setFeedbackToDelete] = useState<BotFeedbackItem | null>(null);
 
     const handleFilter = (cat?: string, st?: string) => {
         router.get(
@@ -118,10 +123,25 @@ export default function BotFeedbacksIndex({
         });
     };
 
-    const handleDelete = (id: number) => {
-        if (confirm('Yakin ingin menghapus catatan feedback ini?')) {
-            router.delete(`/admin/bot-feedbacks/${id}`, { preserveScroll: true });
-        }
+    const handleRunCleanup = () => {
+        setIsCleaning(true);
+        router.post('/admin/bot-feedbacks/cleanup', {
+            days: cleanupDays,
+        }, {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsCleaning(false);
+                setIsCleanupModalOpen(false);
+            },
+        });
+    };
+
+    const confirmDeleteFeedback = () => {
+        if (!feedbackToDelete) return;
+        router.delete(`/admin/bot-feedbacks/${feedbackToDelete.id}`, {
+            preserveScroll: true,
+            onFinish: () => setFeedbackToDelete(null),
+        });
     };
 
     const formatDate = (dateStr: string) => {
@@ -218,6 +238,48 @@ export default function BotFeedbacksIndex({
                         >
                             <span>Pengaturan Bot Telegram</span>
                         </Link>
+                    </div>
+                </div>
+
+                {/* Retention Policy & Storage Optimization Banner */}
+                <div className="bg-surface border border-border rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                    <div className="flex items-start sm:items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent-text flex items-center justify-center shrink-0">
+                            <Clock className="w-4 h-4" />
+                        </div>
+                        <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-text">Pembersihan Otomatis Data Feedback</h4>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-surface-2 border border-border text-text-2">
+                                    {botInfo.retentionDays && botInfo.retentionDays > 0 ? `Hapus > ${botInfo.retentionDays} Hari` : 'Nonaktif (Simpan Selamanya)'}
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-text-muted">
+                                {botInfo.retentionDays && botInfo.retentionDays > 0
+                                    ? `Sistem otomatis menghapus feedback yang lebih lama dari ${botInfo.retentionDays} hari setiap malam agar penyimpanan server STB tetap lega.`
+                                    : 'Data feedback disimpan selamanya tanpa pembersihan otomatis.'}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                            href="/admin/settings"
+                            className="px-2.5 py-1.5 text-xs text-text-2 hover:text-text hover:bg-surface-2 rounded-md border border-border transition-colors"
+                        >
+                            Ubah Retensi
+                        </Link>
+                        {botInfo.retentionDays && botInfo.retentionDays > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setCleanupDays(botInfo.retentionDays || 30);
+                                    setIsCleanupModalOpen(true);
+                                }}
+                                className="px-3 py-1.5 text-xs font-semibold bg-danger-solid hover:bg-danger-solid-hover text-on-danger rounded-md transition-colors cursor-pointer"
+                            >
+                                Bersihkan Sekarang
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -476,7 +538,7 @@ export default function BotFeedbacksIndex({
 
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleDelete(fb.id)}
+                                                            onClick={() => setFeedbackToDelete(fb)}
                                                             className="p-1 rounded hover:bg-danger/10 text-text-muted hover:text-danger cursor-pointer transition-colors"
                                                             title="Hapus feedback"
                                                         >
@@ -571,6 +633,93 @@ export default function BotFeedbacksIndex({
                                 className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold rounded transition-colors cursor-pointer"
                             >
                                 Simpan Catatan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Konfirmasi Pembersihan Massal (Auto-Cleanup / Manual Purge) */}
+            {isCleanupModalOpen && (
+                <div className="fixed inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-surface border border-border rounded-2xl p-5 shadow-2xl max-w-sm w-full space-y-4">
+                        <div className="w-10 h-10 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto">
+                            <Trash2 className="w-5 h-5" />
+                        </div>
+                        <div className="text-center space-y-1">
+                            <h4 className="text-sm font-bold text-text">Bersihkan Data Feedback Lama?</h4>
+                            <p className="text-xs text-text-2">
+                                Semua data percakapan bot dan feedback yang dibuat lebih dari <strong>{cleanupDays} hari</strong> lalu akan dihapus secara permanen dari database.
+                            </p>
+                        </div>
+
+                        <div className="space-y-1.5 text-xs">
+                            <label className="font-semibold text-text block">
+                                Batas Hari Retensi Pembersihan:
+                            </label>
+                            <InAppSelect
+                                value={String(cleanupDays)}
+                                onChange={(val: string) => setCleanupDays(parseInt(val, 10) || 30)}
+                                options={[
+                                    { value: '7', label: 'Lebih lama dari 7 hari' },
+                                    { value: '14', label: 'Lebih lama dari 14 hari' },
+                                    { value: '30', label: 'Lebih lama dari 30 hari' },
+                                    { value: '60', label: 'Lebih lama dari 60 hari' },
+                                    { value: '90', label: 'Lebih lama dari 90 hari' },
+                                ]}
+                                fullWidth
+                            />
+                        </div>
+
+                        <div className="flex gap-2 justify-end pt-2 border-t border-border">
+                            <button
+                                type="button"
+                                disabled={isCleaning}
+                                onClick={() => setIsCleanupModalOpen(false)}
+                                className="px-3 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isCleaning}
+                                onClick={handleRunCleanup}
+                                className="px-3.5 py-1.5 bg-danger-solid hover:bg-danger-solid-hover text-on-danger text-xs font-semibold rounded cursor-pointer transition-colors"
+                            >
+                                {isCleaning ? 'Membersihkan...' : 'Ya, Hapus Data Lama'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Konfirmasi Hapus Satuan */}
+            {feedbackToDelete && (
+                <div className="fixed inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-surface border border-border rounded-2xl p-5 shadow-2xl max-w-sm w-full space-y-4">
+                        <div className="w-10 h-10 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto">
+                            <Trash2 className="w-5 h-5" />
+                        </div>
+                        <div className="text-center space-y-1">
+                            <h4 className="text-sm font-bold text-text">Hapus Data Feedback Ini?</h4>
+                            <p className="text-xs text-text-2">
+                                Tiket #TKT-{feedbackToDelete.id} dari <strong>{feedbackToDelete.sender_name || 'Pengunjung'}</strong> akan dihapus permanen.
+                            </p>
+                        </div>
+                        <div className="flex gap-2 justify-end pt-2 border-t border-border">
+                            <button
+                                type="button"
+                                onClick={() => setFeedbackToDelete(null)}
+                                className="px-3 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmDeleteFeedback}
+                                className="px-3.5 py-1.5 bg-danger-solid hover:bg-danger-solid-hover text-on-danger text-xs font-semibold rounded cursor-pointer transition-colors"
+                            >
+                                Hapus
                             </button>
                         </div>
                     </div>
