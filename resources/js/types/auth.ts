@@ -4,6 +4,11 @@ export type User = {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    role?: 'owner' | 'admin' | string | null;
+    is_admin?: boolean;
+    is_owner?: boolean;
+    is_active?: boolean;
+    permissions?: string[] | null;
     /* @chisel-2fa */
     two_factor_enabled?: boolean;
     /* @end-chisel-2fa */

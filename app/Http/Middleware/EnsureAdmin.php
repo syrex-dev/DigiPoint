@@ -19,7 +19,17 @@ class EnsureAdmin
             return redirect()->guest(route('login'));
         }
 
-        if (! $request->user()->is_admin) {
+        $user = $request->user();
+
+        if ($user->is_active === false) {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            abort(403, 'Akun Anda telah dinonaktifkan oleh Owner. Silakan hubungi pemilik toko.');
+        }
+
+        if (! $user->is_admin && ! $user->isOwner() && ! $user->isAdminRole()) {
             abort(403, 'Akses ditolak. Halaman ini hanya untuk administrator.');
         }
 

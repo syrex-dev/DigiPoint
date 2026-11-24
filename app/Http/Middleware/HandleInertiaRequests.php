@@ -64,7 +64,16 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => $storeName,
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user() ? [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                    'role' => $request->user()->role instanceof \App\Enums\UserRole ? $request->user()->role->value : ($request->user()->role ?? 'admin'),
+                    'is_admin' => (bool) $request->user()->is_admin,
+                    'is_owner' => method_exists($request->user(), 'isOwner') && $request->user()->isOwner(),
+                    'is_active' => (bool) ($request->user()->is_active ?? true),
+                    'permissions' => method_exists($request->user(), 'getAllPermissions') ? $request->user()->getAllPermissions() : ['*'],
+                ] : null,
             ],
             'settings' => [
                 'admin_whatsapp' => $setting->admin_whatsapp,

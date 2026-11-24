@@ -18,6 +18,7 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
     Bot,
+    Users,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/shop/ThemeToggle';
 import { BrandMark } from '@/components/shop/BrandMark';
@@ -25,6 +26,7 @@ import { FlashBanner } from '@/components/admin/FlashBanner';
 import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
 import { PwaAutoPrompt } from '@/components/pwa/PwaAutoPrompt';
 import { SharedSettings } from '@/types/shop';
+import type { User as AuthUser } from '@/types/auth';
 
 interface AdminLayoutProps {
     title?: string;
@@ -34,7 +36,7 @@ interface AdminLayoutProps {
 export function AdminLayout({ children }: AdminLayoutProps) {
     const { url } = usePage();
     const { auth, flash, errors, verifyingCount, settings } = usePage<{
-        auth: { user: { name: string; email: string } | null };
+        auth: { user: AuthUser | null };
         flash?: { success?: string; error?: string; status?: string };
         errors: Record<string, string>;
         verifyingCount?: number;
@@ -118,7 +120,22 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         return () => clearInterval(intervalId);
     }, [url]);
 
-    const navGroups = [
+    // Role and permission helpers
+    const isOwner = Boolean(auth?.user?.is_owner || auth?.user?.role === 'owner');
+    const userPermissions = auth?.user?.permissions;
+
+    const can = (permission: string) => {
+        if (isOwner) return true;
+        if (!Array.isArray(userPermissions)) return false;
+        return userPermissions.includes(permission) || userPermissions.includes('*');
+    };
+
+    const canAny = (...permissions: string[]) => {
+        if (isOwner) return true;
+        return permissions.some((p) => can(p));
+    };
+
+    const rawNavGroups = [
         {
             title: 'Operasional',
             items: [
@@ -128,6 +145,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: LayoutDashboard,
                     exact: true,
                     badge: null,
+                    visible: true,
                 },
                 {
                     label: 'Order',
@@ -135,6 +153,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: ShoppingBag,
                     exact: false,
                     badge: typeof verifyingCount === 'number' && verifyingCount > 0 ? verifyingCount : null,
+                    visible: canAny('orders.view', 'orders.process', 'orders.replace'),
                 },
                 {
                     label: 'Bot & Feedback',
@@ -142,6 +161,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: Bot,
                     exact: false,
                     badge: null,
+                    visible: can('feedbacks.manage'),
                 },
             ],
         },
@@ -154,6 +174,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: Package,
                     exact: false,
                     badge: null,
+                    visible: canAny('products.view', 'products.manage'),
                 },
                 {
                     label: 'Stok Akun',
@@ -161,6 +182,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: KeyRound,
                     exact: false,
                     badge: null,
+                    visible: canAny('accounts.view', 'accounts.manage'),
                 },
                 {
                     label: 'Banner',
@@ -168,6 +190,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: ImageIcon,
                     exact: false,
                     badge: null,
+                    visible: can('banners.manage'),
                 },
                 {
                     label: 'Ulasan Pembeli',
@@ -175,11 +198,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: Star,
                     exact: false,
                     badge: null,
+                    visible: can('reviews.manage'),
                 },
             ],
         },
         {
-            title: 'Toko',
+            title: 'Toko & Tim',
             items: [
                 {
                     label: 'Metode Pembayaran',
@@ -187,6 +211,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: CreditCard,
                     exact: false,
                     badge: null,
+                    visible: can('payments.manage'),
                 },
                 {
                     label: 'Pengaturan',
@@ -194,10 +219,26 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     icon: SettingsIcon,
                     exact: false,
                     badge: null,
+                    visible: can('settings.manage'),
+                },
+                {
+                    label: 'Tim & Hak Akses',
+                    href: '/admin/users',
+                    icon: Users,
+                    exact: false,
+                    badge: null,
+                    visible: can('users.manage'),
                 },
             ],
         },
     ];
+
+    const navGroups = rawNavGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => item.visible),
+        }))
+        .filter((group) => group.items.length > 0);
 
     const isActive = (href: string, exact: boolean) => {
         if (exact) {
@@ -207,8 +248,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     };
 
     const isOtherActive = url.startsWith('/admin/banners') || 
+                          url.startsWith('/admin/reviews') ||
                           url.startsWith('/admin/payment-methods') || 
                           url.startsWith('/admin/settings') || 
+                          url.startsWith('/admin/users') ||
+                          url.startsWith('/admin/bot-feedbacks') ||
                           url.startsWith('/settings');
 
     const handleLogout = () => {
@@ -366,10 +410,21 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                             <Link
                                 href="/settings/profile"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="flex items-center gap-2 h-9 px-3 text-xs font-medium text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors"
+                                className="flex items-center justify-between h-9 px-3 text-xs font-medium text-text-2 hover:text-text hover:bg-surface-hover rounded-md transition-colors"
                             >
-                                <User className="w-4 h-4 text-text-2" />
-                                <span className="truncate">{auth?.user?.name || 'Akun Admin'}</span>
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <User className="w-4 h-4 text-text-2 shrink-0" />
+                                    <span className="truncate">{auth?.user?.name || 'Akun Admin'}</span>
+                                </div>
+                                {isOwner ? (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning border border-warning/30 shrink-0">
+                                        Owner
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-accent/10 text-accent-text border border-accent/30 shrink-0">
+                                        Admin
+                                    </span>
+                                )}
                             </Link>
                             <div className="pt-2 border-t border-border/50 flex items-center justify-between px-3">
                                 <ThemeToggle direction="up" align="left" />
@@ -476,6 +531,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                                 ? 'Kelola Banner Promo'
                                 : url.startsWith('/admin/reviews')
                                 ? 'Ulasan Pembeli'
+                                : url.startsWith('/admin/bot-feedbacks')
+                                ? 'Bot & Feedback'
+                                : url.startsWith('/admin/users')
+                                ? 'Tim & Hak Akses'
                                 : url.startsWith('/admin/settings')
                                 ? 'Pengaturan Toko & Layanan'
                                 : url.startsWith('/admin/payment-methods')
@@ -518,6 +577,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                                 {auth?.user?.name ? auth.user.name.charAt(0).toUpperCase() : 'A'}
                             </div>
                             <span className="truncate max-w-[130px]">{auth?.user?.name || 'Admin'}</span>
+                            {isOwner ? (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning border border-warning/30">
+                                    Owner
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-accent/10 text-accent-text border border-accent/30">
+                                    Admin
+                                </span>
+                            )}
                         </Link>
                     </div>
                 </header>
@@ -558,62 +626,68 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </Link>
 
                 {/* 2. Order */}
-                <Link
-                    href="/admin/orders"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
-                        url.startsWith('/admin/orders')
-                            ? 'text-accent-text font-semibold'
-                            : 'text-text-3 hover:text-text'
-                    }`}
-                >
-                    <div className="relative">
-                        <ShoppingBag className="w-5 h-5 shrink-0" />
-                        {typeof verifyingCount === 'number' && verifyingCount > 0 && (
-                            <span className="absolute -top-1.5 -right-2 px-1 min-w-4 h-4 text-[9px] font-mono font-bold rounded-full bg-info text-on-info flex items-center justify-center shadow-xs">
-                                {verifyingCount > 99 ? '99+' : verifyingCount}
-                            </span>
+                {canAny('orders.view', 'orders.process', 'orders.replace') && (
+                    <Link
+                        href="/admin/orders"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
+                            url.startsWith('/admin/orders')
+                                ? 'text-accent-text font-semibold'
+                                : 'text-text-3 hover:text-text'
+                        }`}
+                    >
+                        <div className="relative">
+                            <ShoppingBag className="w-5 h-5 shrink-0" />
+                            {typeof verifyingCount === 'number' && verifyingCount > 0 && (
+                                <span className="absolute -top-1.5 -right-2 px-1 min-w-4 h-4 text-[9px] font-mono font-bold rounded-full bg-info text-on-info flex items-center justify-center shadow-xs">
+                                    {verifyingCount > 99 ? '99+' : verifyingCount}
+                                </span>
+                            )}
+                        </div>
+                        <span className="truncate">Order</span>
+                        {url.startsWith('/admin/orders') && (
+                            <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
                         )}
-                    </div>
-                    <span className="truncate">Order</span>
-                    {url.startsWith('/admin/orders') && (
-                        <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
-                    )}
-                </Link>
+                    </Link>
+                )}
 
                 {/* 3. Produk */}
-                <Link
-                    href="/admin/products"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
-                        url.startsWith('/admin/products')
-                            ? 'text-accent-text font-semibold'
-                            : 'text-text-3 hover:text-text'
-                    }`}
-                >
-                    <Package className="w-5 h-5 shrink-0" />
-                    <span className="truncate">Produk</span>
-                    {url.startsWith('/admin/products') && (
-                        <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
-                    )}
-                </Link>
+                {canAny('products.view', 'products.manage') && (
+                    <Link
+                        href="/admin/products"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
+                            url.startsWith('/admin/products')
+                                ? 'text-accent-text font-semibold'
+                                : 'text-text-3 hover:text-text'
+                        }`}
+                    >
+                        <Package className="w-5 h-5 shrink-0" />
+                        <span className="truncate">Produk</span>
+                        {url.startsWith('/admin/products') && (
+                            <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
+                        )}
+                    </Link>
+                )}
 
                 {/* 4. Stok Akun */}
-                <Link
-                    href="/admin/accounts"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
-                        url.startsWith('/admin/accounts')
-                            ? 'text-accent-text font-semibold'
-                            : 'text-text-3 hover:text-text'
-                    }`}
-                >
-                    <KeyRound className="w-5 h-5 shrink-0" />
-                    <span className="truncate">Stok</span>
-                    {url.startsWith('/admin/accounts') && (
-                        <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
-                    )}
-                </Link>
+                {canAny('accounts.view', 'accounts.manage') && (
+                    <Link
+                        href="/admin/accounts"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 gap-1 text-[11px] transition-colors ${
+                            url.startsWith('/admin/accounts')
+                                ? 'text-accent-text font-semibold'
+                                : 'text-text-3 hover:text-text'
+                        }`}
+                    >
+                        <KeyRound className="w-5 h-5 shrink-0" />
+                        <span className="truncate">Stok</span>
+                        {url.startsWith('/admin/accounts') && (
+                            <span className="absolute top-0 w-8 h-0.5 bg-accent rounded-full" />
+                        )}
+                    </Link>
+                )}
 
                 {/* 5. Menu Lainnya (Drawer Toggle) */}
                 <button
