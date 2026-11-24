@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Clock } from 'lucide-react';
 
 interface AnnouncementBarProps {
     announcement?: {
@@ -20,9 +20,10 @@ export function AnnouncementBar({ announcement }: AnnouncementBarProps) {
             role="region"
             aria-label="Pengumuman"
             data-testid="announcement-bar"
-            className="h-8 bg-surface-2 border-b border-border text-xs font-medium text-text px-4 flex items-center justify-center gap-1.5 transition-colors"
+            className="py-1.5 min-h-8 bg-surface-2 border-b border-border text-xs font-medium text-text px-4 flex items-center justify-center gap-2 transition-colors"
         >
-            <span className="truncate max-w-full text-center">{announcement.text}</span>
+            <Clock className="w-3.5 h-3.5 text-warning shrink-0" />
+            <span className="text-center leading-snug">{announcement.text}</span>
             {announcement.url && (
                 <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-70" strokeWidth={2} />
             )}

@@ -494,6 +494,8 @@ class WhatsAppBotService
             . "Semua layanan bergaransi penuh selama periode langganan aktif. Jika akun mengalami limit atau kendala, laporkan melalui format KENDALA.\n\n"
             . "*3. Bagaimana cara cek rincian akun?*\n"
             . "Ketik nomor invoice Anda di sini (contoh: INV-20261124-ABCDEF) atau buka link invoice dari email/website.\n\n"
+            . "*4. Jam Operasional & Pemrosesan Pesanan?*\n"
+            . "Operasional admin aktif pukul 07.00 - 22.00 WIB setiap hari. Pesanan yang masuk di atas pukul 22.00 WIB akan diverifikasi dan diproses mulai pukul 07.00 WIB esok hari.\n\n"
             . "Ketik *MENU* untuk kembali ke pilihan utama.";
     }
 

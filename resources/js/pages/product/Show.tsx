@@ -344,6 +344,11 @@ export default function ProductShow({
                                                 <span>{deliveryEta}</span>
                                             </span>
                                         )}
+
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-2 text-text-2 border border-border" title="Pesanan di atas pukul 22.00 WIB diproses mulai pukul 07.00 WIB esok hari">
+                                            <Clock className="w-3.5 h-3.5 text-warning shrink-0" />
+                                            <span>Pesanan &gt; 22.00 WIB diproses 07.00 WIB besok</span>
+                                        </span>
                                     </div>
                                 </div>
 

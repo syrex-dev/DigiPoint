@@ -501,6 +501,12 @@ export default function InvoiceShow({
                                 <p className="text-xs text-text-2 leading-relaxed">
                                     Konfirmasi pembayaran kamu sudah kami terima dan sedang diperiksa oleh admin. Begitu pesanan disetujui, kredensial akun atau data akses produk digital kamu akan <strong>langsung muncul secara otomatis di halaman ini</strong>.
                                 </p>
+                                <div className="mt-2.5 p-2.5 rounded-lg bg-surface-2/60 border border-border text-[11px] text-text-2 flex items-start gap-2">
+                                    <Clock className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong className="text-text font-semibold">Info Jam Operasional:</strong> Pesanan yang masuk di atas pukul 22.00 WIB akan diverifikasi dan diproses mulai pukul 07.00 WIB esok hari.
+                                    </span>
+                                </div>
                             </div>
                         </div>
 

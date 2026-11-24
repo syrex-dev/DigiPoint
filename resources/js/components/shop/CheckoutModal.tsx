@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Check, QrCode, Building2, Wallet, AlertCircle, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { X, Check, QrCode, Building2, Wallet, AlertCircle, ShieldCheck, ArrowRight, Eye, EyeOff, Clock } from 'lucide-react';
 import { formatRupiah } from '@/lib/format';
 import { PaymentMethodItem, ProductDetail, ProductVariantData } from '@/types/shop';
 import { Button } from '@/components/ui/button';
@@ -354,6 +354,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                     </button>
                                 );
                             })}
+                        </div>
+                    </div>
+
+                    {/* Info Jam Pemrosesan Pesanan */}
+                    <div className="p-3 rounded-lg bg-surface-2/60 border border-border text-[11px] text-text-2 flex items-start gap-2.5">
+                        <Clock className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                        <div className="leading-relaxed">
+                            <span className="font-semibold text-text block">Informasi Jam Pemrosesan:</span>
+                            <span>Pesanan yang masuk di atas pukul 22.00 WIB akan diproses dan diverifikasi mulai pukul 07.00 WIB esok hari.</span>
                         </div>
                     </div>
 

@@ -25,7 +25,7 @@ interface FooterProps {
 export function Footer({ storeName = 'DigiPoint', settings, socialLinks, paymentMethods = [], className = '' }: FooterProps) {
     const currentYear = new Date().getFullYear();
     const adminPhone = settings?.admin_whatsapp;
-    const businessHours = settings?.business_hours || 'Setiap hari, 09.00 - 21.00 WIB';
+    const businessHours = settings?.business_hours || 'Setiap hari, 07.00 - 22.00 WIB (Pesanan > 22.00 WIB diproses 07.00 WIB besok)';
     const social = socialLinks ?? settings?.social_links;
 
     let cleanPhone = adminPhone ? adminPhone.replace(/\D/g, '') : '';
