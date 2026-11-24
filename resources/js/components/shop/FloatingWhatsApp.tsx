@@ -315,46 +315,50 @@ export function FloatingWhatsApp({
 
             {/* 2. In-App Interactive Chat Window */}
             {isOpen && (
-                <div className="fixed z-50 inset-x-0 bottom-0 h-[86vh] max-h-[620px] rounded-t-3xl rounded-b-none border-t border-border-strong sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[395px] sm:h-[590px] sm:rounded-2xl sm:border flex flex-col bg-surface/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
-                    {/* In-App Confirmation Modal for Resetting Chat */}
-                    {showClearConfirm && (
-                        <div className="absolute inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-                            <div className="bg-surface border border-border rounded-2xl p-4 shadow-xl max-w-[280px] w-full text-center space-y-3 animate-in zoom-in-95 duration-150">
-                                <div className="w-10 h-10 rounded-full bg-danger/15 text-danger flex items-center justify-center mx-auto">
-                                    <RotateCcw className="w-5 h-5" />
-                                </div>
-                                <div>
-                                    <h3 className="text-xs font-bold text-text">Mulai Ulang Percakapan?</h3>
-                                    <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
-                                        Riwayat percakapan bantuan Anda di browser ini akan dibersihkan.
-                                    </p>
-                                </div>
-                                <div className="flex items-center gap-2 pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowClearConfirm(false)}
-                                        className="flex-1 px-3 py-2 rounded-xl border border-border bg-surface-2 hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
-                                    >
-                                        Batal
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={confirmClearChat}
-                                        className="flex-1 px-3 py-2 rounded-xl bg-danger-solid hover:bg-danger-solid-hover text-on-danger text-xs font-semibold transition-colors cursor-pointer shadow-xs"
-                                    >
-                                        Hapus
-                                    </button>
+                <>
+                    {/* Mobile Backdrop Overlay (Tap outside to close) */}
+                    <div
+                        className="fixed inset-0 z-40 bg-overlay/40 backdrop-blur-2xs sm:hidden animate-in fade-in duration-150"
+                        onClick={() => setIsOpen(false)}
+                        aria-hidden="true"
+                    />
+
+                    <div className="fixed z-50 inset-x-0 bottom-0 h-[86vh] max-h-[620px] rounded-t-3xl rounded-b-none border-t border-border-strong sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[395px] sm:h-[590px] sm:rounded-2xl sm:border flex flex-col bg-surface/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+                        {/* In-App Confirmation Modal for Resetting Chat */}
+                        {showClearConfirm && (
+                            <div className="absolute inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+                                <div className="bg-surface border border-border rounded-2xl p-4 shadow-xl max-w-[280px] w-full text-center space-y-3 animate-in zoom-in-95 duration-150">
+                                    <div className="w-10 h-10 rounded-full bg-danger/15 text-danger flex items-center justify-center mx-auto">
+                                        <RotateCcw className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xs font-bold text-text">Mulai Ulang Percakapan?</h3>
+                                        <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
+                                            Riwayat percakapan bantuan Anda di browser ini akan dibersihkan.
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowClearConfirm(false)}
+                                            className="flex-1 px-3 py-2 rounded-xl border border-border bg-surface-2 hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={confirmClearChat}
+                                            className="flex-1 px-3 py-2 rounded-xl bg-danger-solid hover:bg-danger-solid-hover text-on-danger text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                    {/* Mobile Sheet Handle */}
-                    <div className="pt-2 pb-1 bg-surface-2 sm:hidden flex justify-center">
-                        <div className="w-10 h-1 rounded-full bg-border" />
-                    </div>
+                        )}
 
-                    {/* Header */}
-                    <div className="flex items-center justify-between px-4 py-3 bg-surface-2 border-b border-border select-none">
+                        {/* Header */}
+                        <div className="flex items-center justify-between px-4 py-3 bg-surface-2 border-b border-border select-none">
                         <div className="flex items-center gap-2.5 min-w-0">
                             <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-accent/15 text-accent-text shrink-0 border border-accent/20">
                                 <Headphones className="w-4 h-4" />
@@ -573,6 +577,7 @@ export function FloatingWhatsApp({
                         </div>
                     </div>
                 </div>
+                </>
             )}
         </>
     );
