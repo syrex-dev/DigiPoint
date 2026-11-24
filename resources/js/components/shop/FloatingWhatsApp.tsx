@@ -323,7 +323,7 @@ export function FloatingWhatsApp({
                         aria-hidden="true"
                     />
 
-                    <div className="fixed z-50 inset-x-0 bottom-0 h-[86vh] max-h-[620px] rounded-t-3xl rounded-b-none border-t border-border-strong sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[395px] sm:h-[590px] sm:rounded-2xl sm:border flex flex-col bg-surface/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+                    <div className="fixed z-50 inset-x-0 bottom-0 h-[86vh] max-h-[620px] rounded-t-3xl rounded-b-none border-t border-border-strong sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[415px] sm:max-w-[calc(100vw-2rem)] sm:h-[590px] sm:rounded-2xl sm:border flex flex-col bg-surface/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
                         {/* In-App Confirmation Modal for Resetting Chat */}
                         {showClearConfirm && (
                             <div className="absolute inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
@@ -488,11 +488,11 @@ export function FloatingWhatsApp({
                     {/* Footer Input Area */}
                     <div className="p-3 bg-surface border-t border-border space-y-2">
                         {/* Quick Prompts Bar */}
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pb-0.5 text-[11px] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                             <button
                                 type="button"
                                 onClick={() => handleSendMessage(undefined, 'menu_check_order')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px]"
+                                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px] whitespace-nowrap"
                             >
                                 <Search className="w-2.5 h-2.5 text-accent-text" />
                                 <span>Cek Pesanan</span>
@@ -500,7 +500,7 @@ export function FloatingWhatsApp({
                             <button
                                 type="button"
                                 onClick={() => handleSendMessage(undefined, 'menu_report_issue')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px]"
+                                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px] whitespace-nowrap"
                             >
                                 <AlertCircle className="w-2.5 h-2.5 text-warning" />
                                 <span>Lapor Kendala</span>
@@ -508,7 +508,7 @@ export function FloatingWhatsApp({
                             <button
                                 type="button"
                                 onClick={() => handleSendMessage(undefined, 'menu_faq')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px]"
+                                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px] whitespace-nowrap"
                             >
                                 <HelpCircle className="w-2.5 h-2.5 text-info" />
                                 <span>Panduan</span>
@@ -516,7 +516,7 @@ export function FloatingWhatsApp({
                             <button
                                 type="button"
                                 onClick={() => handleSendMessage(undefined, 'menu_feedback')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px]"
+                                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-hover border border-border text-text-muted hover:text-text shrink-0 transition-colors cursor-pointer text-[10px] whitespace-nowrap"
                             >
                                 <MessageSquare className="w-2.5 h-2.5 text-accent-text" />
                                 <span>Kirim Pesan</span>
