@@ -2,22 +2,24 @@
     $appSetting = \App\Models\Setting::current();
     $accentPreset = in_array($appSetting->accent_preset, ['emerald', 'teal', 'blue', 'mono']) ? $appSetting->accent_preset : 'emerald';
     $assetVersion = substr(md5(($appSetting->updated_at?->toIso8601String() ?? '') . ($appSetting->store_favicon_path ?? '') . 'dp1'), 0, 8);
+    $cookieAppearance = request()->cookie('appearance');
+    $isDarkSSR = $cookieAppearance === 'dark' || request()->is('admin*');
+    $themeColorSSR = $isDarkSSR ? '#09090B' : '#FAFAFA';
+    $appleStatusSSR = $isDarkSSR ? 'black-translucent' : 'default';
 @endphp
 <!DOCTYPE html>
-<html lang="id" data-accent="{{ $accentPreset }}" class="{{ request()->cookie('appearance') === 'dark' ? 'dark' : '' }}" style="{{ request()->cookie('appearance') === 'dark' ? 'color-scheme: dark;' : '' }}">
+<html lang="id" data-accent="{{ $accentPreset }}" class="{{ $isDarkSSR ? 'dark' : '' }}" style="{{ $isDarkSSR ? 'color-scheme: dark;' : 'color-scheme: light;' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title inertia>{{ $appSetting->store_name ?: config('app.name', 'DigiPoint') }}</title>
 
-        <!-- PWA Primary Meta Tags: Harmonized with Theme Background (Light: #FAFAFA, Dark: #09090B) -->
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA">
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090B">
-        <meta name="theme-color" id="app-theme-color" content="{{ request()->cookie('appearance') === 'dark' ? '#09090B' : '#FAFAFA' }}">
+        <!-- Primary Theme Color (Synchronized strictly with in-app appearance) -->
+        <meta name="theme-color" id="app-theme-color" content="{{ $themeColorSSR }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-status-bar-style" id="app-apple-status-bar" content="{{ $appleStatusSSR }}">
         <meta name="apple-mobile-web-app-title" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'DigiPoint')) }}">
         <meta name="application-name" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'DigiPoint')) }}">
 
@@ -48,9 +50,23 @@
                         document.documentElement.classList.remove('dark');
                         document.documentElement.style.colorScheme = 'light';
                     }
-                    var themeMeta = document.getElementById('app-theme-color');
-                    if (themeMeta) {
-                        themeMeta.setAttribute('content', themeColor);
+                    var themeMetas = document.querySelectorAll('meta[name="theme-color"]');
+                    if (themeMetas.length === 0) {
+                        var meta = document.createElement('meta');
+                        meta.name = 'theme-color';
+                        meta.id = 'app-theme-color';
+                        meta.content = themeColor;
+                        document.head.appendChild(meta);
+                    } else {
+                        themeMetas.forEach(function(m) {
+                            m.removeAttribute('media');
+                            m.setAttribute('content', themeColor);
+                        });
+                    }
+
+                    var appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+                    if (appleMeta) {
+                        appleMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
                     }
                 } catch (e) {}
             })();

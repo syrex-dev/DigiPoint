@@ -52,12 +52,29 @@ const applyTheme = (appearance: Appearance): void => {
 
     // Synchronize meta theme-color with active theme
     const themeColor = dark ? '#09090B' : '#FAFAFA';
-    const appThemeMeta = document.getElementById('app-theme-color');
-    if (appThemeMeta) {
-        appThemeMeta.setAttribute('content', themeColor);
+    const appleStatus = dark ? 'black-translucent' : 'default';
+
+    const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
+    if (themeMetas.length === 0) {
+        const meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        meta.id = 'app-theme-color';
+        meta.content = themeColor;
+        document.head.appendChild(meta);
+    } else {
+        themeMetas.forEach((meta) => {
+            meta.removeAttribute('media');
+            meta.setAttribute('content', themeColor);
+        });
     }
-    const themeMetas = document.querySelectorAll('meta[name="theme-color"]:not([media])');
-    themeMetas.forEach((meta) => meta.setAttribute('content', themeColor));
+
+    const appleStatusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (appleStatusMeta) {
+        appleStatusMeta.setAttribute('content', appleStatus);
+    }
+
+    // Keep cookie synchronized for SSR and PWA manifest
+    setCookie('appearance', appearance);
 };
 
 const subscribe = (callback: () => void) => {
