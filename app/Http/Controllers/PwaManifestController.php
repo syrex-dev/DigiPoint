@@ -25,6 +25,10 @@ class PwaManifestController extends Controller
         ];
         $accentColor = $accentMap[$setting->accent_preset ?? 'teal'] ?? '#14B8A6';
 
+        $appearanceCookie = $request->cookie('appearance');
+        $isDark = $appearanceCookie === 'dark' || $isAdmin;
+        $themeBgColor = $isDark ? '#09090B' : '#FAFAFA';
+
         $isAdmin = $request->query('role') === 'admin'
             || ($request->user() && $request->user()->is_admin)
             || str_contains($request->header('referer', ''), '/admin');
@@ -113,8 +117,8 @@ class PwaManifestController extends Controller
                 'scope' => '/',
                 'display' => 'standalone',
                 'orientation' => 'portrait-primary',
-                'background_color' => '#09090B',
-                'theme_color' => $accentColor,
+                'background_color' => $themeBgColor,
+                'theme_color' => $themeBgColor,
                 'categories' => ['shopping', 'entertainment', 'utilities'],
                 'icons' => array_merge($customFaviconEntry, [
                     [

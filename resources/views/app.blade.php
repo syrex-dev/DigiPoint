@@ -11,11 +11,13 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title inertia>{{ $appSetting->store_name ?: config('app.name', 'DigiPoint') }}</title>
 
-        <!-- PWA Primary Meta Tags -->
-        <meta name="theme-color" content="{{ $accentPreset === 'mono' ? '#18181B' : ($accentPreset === 'emerald' ? '#10B981' : ($accentPreset === 'blue' ? '#3B82F6' : '#14B8A6')) }}">
+        <!-- PWA Primary Meta Tags: Harmonized with Theme Background (Light: #FAFAFA, Dark: #09090B) -->
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA">
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090B">
+        <meta name="theme-color" id="app-theme-color" content="{{ request()->cookie('appearance') === 'dark' ? '#09090B' : '#FAFAFA' }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'DigiPoint')) }}">
         <meta name="application-name" content="{{ request()->is('admin*') ? ($appSetting->store_name ? $appSetting->store_name . ' Admin' : 'Admin Panel') : ($appSetting->store_name ?: config('app.name', 'DigiPoint')) }}">
 
@@ -38,12 +40,17 @@
                     var stored = localStorage.getItem('appearance') || getCookie('appearance') || 'system';
                     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
                     var isDark = stored === 'dark' || (stored === 'system' && prefersDark);
+                    var themeColor = isDark ? '#09090B' : '#FAFAFA';
                     if (isDark) {
                         document.documentElement.classList.add('dark');
                         document.documentElement.style.colorScheme = 'dark';
                     } else {
                         document.documentElement.classList.remove('dark');
                         document.documentElement.style.colorScheme = 'light';
+                    }
+                    var themeMeta = document.getElementById('app-theme-color');
+                    if (themeMeta) {
+                        themeMeta.setAttribute('content', themeColor);
                     }
                 } catch (e) {}
             })();

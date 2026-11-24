@@ -49,6 +49,15 @@ const applyTheme = (appearance: Appearance): void => {
     const dark = isDarkMode(appearance);
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+    // Synchronize meta theme-color with active theme
+    const themeColor = dark ? '#09090B' : '#FAFAFA';
+    const appThemeMeta = document.getElementById('app-theme-color');
+    if (appThemeMeta) {
+        appThemeMeta.setAttribute('content', themeColor);
+    }
+    const themeMetas = document.querySelectorAll('meta[name="theme-color"]:not([media])');
+    themeMetas.forEach((meta) => meta.setAttribute('content', themeColor));
 };
 
 const subscribe = (callback: () => void) => {
