@@ -97,7 +97,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Products & Variants
     Route::middleware('permission:products.view')->group(function () {
         Route::get('/products', [\App\Http\Controllers\Admin\AdminProductController::class, 'index'])->name('products.index');
-        Route::get('/products/{product}', [\App\Http\Controllers\Admin\AdminProductController::class, 'show'])->name('products.show');
     });
 
     Route::middleware('permission:products.manage')->group(function () {

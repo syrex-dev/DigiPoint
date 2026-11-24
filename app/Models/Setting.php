@@ -42,6 +42,16 @@ class Setting extends Model
         'whatsapp_order_notify',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            static::clearCurrentInstance();
+        });
+        static::deleted(function () {
+            static::clearCurrentInstance();
+        });
+    }
+
     protected function casts(): array
     {
         return [

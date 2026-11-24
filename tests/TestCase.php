@@ -7,6 +7,17 @@ use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \App\Models\Setting::clearCurrentInstance();
+    }
+
+    protected function tearDown(): void
+    {
+        \App\Models\Setting::clearCurrentInstance();
+        parent::tearDown();
+    }
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

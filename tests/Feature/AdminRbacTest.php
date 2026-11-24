@@ -135,6 +135,17 @@ class AdminRbacTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_owner_can_access_products_index_and_create_pages(): void
+    {
+        $this->actingAs($this->owner)
+            ->get('/admin/products')
+            ->assertOk();
+
+        $this->actingAs($this->owner)
+            ->get('/admin/products/create')
+            ->assertOk();
+    }
+
     public function test_owner_cannot_delete_own_account_or_sole_owner_account(): void
     {
         $response = $this->actingAs($this->owner)
