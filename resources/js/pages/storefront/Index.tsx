@@ -372,18 +372,23 @@ export default function StorefrontIndex({
                                     <HelpCircle className="w-3.5 h-3.5" />
                                     <span>Buka FAQ</span>
                                 </Button>
-                                {customRequest?.enabled && adminWhatsapp && (
-                                    <a
-                                        href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(
-                                            'Halo Admin DigiPoint, saya ingin menanyakan ketersediaan layanan khusus...'
-                                        )}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center gap-1.5 px-3.5 h-8.5 text-xs font-semibold rounded-md bg-accent text-on-accent hover:bg-accent-hover transition-colors flex-1 sm:flex-none shadow-xs"
+                                {customRequest?.enabled !== false && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            window.dispatchEvent(
+                                                new CustomEvent('open-digipoint-chat', {
+                                                    detail: {
+                                                        message: 'Halo Admin, saya ingin menanyakan ketersediaan layanan khusus / durasi lainnya.',
+                                                    },
+                                                })
+                                            );
+                                        }}
+                                        className="inline-flex items-center justify-center gap-1.5 px-3.5 h-8.5 text-xs font-semibold rounded-md bg-accent text-on-accent hover:bg-accent-hover transition-colors flex-1 sm:flex-none shadow-xs cursor-pointer"
                                     >
                                         <MessageCircle className="w-3.5 h-3.5" />
                                         <span>Tanya Admin</span>
-                                    </a>
+                                    </button>
                                 )}
                             </div>
                         </div>

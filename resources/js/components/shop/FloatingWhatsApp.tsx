@@ -130,13 +130,17 @@ export function FloatingWhatsApp({
 
     // Listen to custom event from mobile nav or other components
     useEffect(() => {
-        const handleOpenChat = () => {
+        const handleOpenChat = (e?: Event) => {
+            const customEvt = e as CustomEvent<{ message?: string }> | undefined;
             setIsOpen(true);
             setHasUnread(false);
             setIsDismissed(false);
+            if (customEvt?.detail?.message) {
+                setInputMessage(customEvt.detail.message);
+            }
         };
-        window.addEventListener('open-digipoint-chat', handleOpenChat);
-        return () => window.removeEventListener('open-digipoint-chat', handleOpenChat);
+        window.addEventListener('open-digipoint-chat', handleOpenChat as EventListener);
+        return () => window.removeEventListener('open-digipoint-chat', handleOpenChat as EventListener);
     }, []);
 
     // Save chat history to localStorage

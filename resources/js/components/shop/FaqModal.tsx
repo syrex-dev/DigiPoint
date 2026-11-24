@@ -123,21 +123,23 @@ export function FaqModal({ open, onOpenChange, adminWhatsapp }: FaqModalProps) {
 
                 {/* Dialog Footer */}
                 <DialogFooter className="border-t border-border pt-3 flex items-center justify-between gap-3 sm:justify-between shrink-0">
-                    {cleanAdminPhone ? (
-                        <a
-                            href={`https://wa.me/${cleanAdminPhone}?text=${encodeURIComponent(
-                                'Halo Admin DigiPoint, saya memiliki pertanyaan seputar layanan...'
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-text-2 hover:text-accent-text transition-colors"
-                        >
-                            <MessageCircle className="w-3.5 h-3.5 text-accent-text" />
-                            <span>Butuh bantuan lain? Chat Admin</span>
-                        </a>
-                    ) : (
-                        <div />
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onOpenChange(false);
+                            window.dispatchEvent(
+                                new CustomEvent('open-digipoint-chat', {
+                                    detail: {
+                                        message: 'Halo Admin DigiPoint, saya memiliki pertanyaan seputar layanan...',
+                                    },
+                                })
+                            );
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs text-text-2 hover:text-accent-text transition-colors cursor-pointer"
+                    >
+                        <MessageCircle className="w-3.5 h-3.5 text-accent-text" />
+                        <span>Butuh bantuan lain? Tanya Admin</span>
+                    </button>
                     <Button
                         type="button"
                         variant="secondary"
