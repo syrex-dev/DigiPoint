@@ -207,7 +207,11 @@ export default function InvoiceShow({
 
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible') {
-                router.reload({ only: ['order', 'isAuthorized'] });
+                router.reload({
+                    only: ['order', 'isAuthorized'],
+                    async: true,
+                    showProgress: false,
+                });
             }
         }, 10000);
 

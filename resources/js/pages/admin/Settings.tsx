@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -598,43 +598,69 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     const [isSendingTestWa, setIsSendingTestWa] = useState(false);
     const [waFeedback, setWaFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-    const fetchWaStatus = async () => {
-        setIsLoadingWaStatus(true);
+    const waConnectedRef = useRef(false);
+
+    const fetchWaStatus = async (silent = false) => {
+        if (!silent) {
+            setIsLoadingWaStatus(true);
+        }
         try {
             const res = await fetch('/admin/settings/whatsapp/status');
             const data = await res.json();
-            setWaStatus(data);
+            waConnectedRef.current = Boolean(data.connected);
+            setWaStatus((prev) => {
+                if (
+                    prev &&
+                    prev.connected === data.connected &&
+                    prev.phone === data.phone &&
+                    prev.name === data.name &&
+                    prev.qrAvailable === data.qrAvailable &&
+                    prev.error === data.error
+                ) {
+                    return prev;
+                }
+                return data;
+            });
             if (data.connected) {
-                setWaQr(null);
+                setWaQr((prev) => (prev === null ? prev : null));
             }
         } catch {
-            setWaStatus({
-                connected: false,
-                phone: null,
-                name: null,
-                qrAvailable: false,
-                error: 'Tidak dapat terhubung ke daemon WhatsApp lokal.'
-            });
+            if (!silent) {
+                waConnectedRef.current = false;
+                setWaStatus({
+                    connected: false,
+                    phone: null,
+                    name: null,
+                    qrAvailable: false,
+                    error: 'Tidak dapat terhubung ke daemon WhatsApp lokal.'
+                });
+            }
         } finally {
-            setIsLoadingWaStatus(false);
+            if (!silent) {
+                setIsLoadingWaStatus(false);
+            }
         }
     };
 
-    const fetchWaQr = async () => {
-        setIsLoadingWaQr(true);
+    const fetchWaQr = async (silent = false) => {
+        if (!silent) {
+            setIsLoadingWaQr(true);
+        }
         try {
             const res = await fetch('/admin/settings/whatsapp/qr');
             const data = await res.json();
             if (data.ok && data.qr) {
-                setWaQr(data.qr);
+                setWaQr((prev) => (prev === data.qr ? prev : data.qr));
             } else if (data.connected) {
-                setWaQr(null);
-                fetchWaStatus();
+                setWaQr((prev) => (prev === null ? prev : null));
+                fetchWaStatus(true);
             }
         } catch {
             // ignore
         } finally {
-            setIsLoadingWaQr(false);
+            if (!silent) {
+                setIsLoadingWaQr(false);
+            }
         }
     };
 
@@ -698,20 +724,23 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
     };
 
     useEffect(() => {
-        if (activeTab === 'whatsapp') {
-            fetchWaStatus();
-            fetchWaQr();
+        if (activeTab !== 'whatsapp') return;
 
-            const interval = setInterval(() => {
-                fetchWaStatus();
-                if (!waStatus?.connected) {
-                    fetchWaQr();
-                }
-            }, 6000);
-
-            return () => clearInterval(interval);
+        fetchWaStatus(waStatus !== null);
+        if (!waConnectedRef.current) {
+            fetchWaQr(waQr !== null);
         }
-    }, [activeTab, waStatus?.connected]);
+
+        const interval = setInterval(() => {
+            if (document.visibilityState !== 'visible') return;
+            fetchWaStatus(true);
+            if (!waConnectedRef.current) {
+                fetchWaQr(true);
+            }
+        }, waConnectedRef.current ? 15000 : 5000);
+
+        return () => clearInterval(interval);
+    }, [activeTab]);
 
     // Synemax Style Tabs List
     const tabs = [
@@ -1749,7 +1778,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    {isLoadingWaStatus ? (
+                                    {waStatus === null && isLoadingWaStatus ? (
                                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-2 text-text-3 border border-border">
                                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                                             <span>Memeriksa...</span>
@@ -1800,7 +1829,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            onClick={fetchWaStatus}
+                                            onClick={() => fetchWaStatus(false)}
                                             disabled={isLoadingWaStatus}
                                             className="cursor-pointer"
                                         >
@@ -1852,7 +1881,7 @@ export default function AdminSettings({ settings, overrides, telegramConfigured 
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
-                                                onClick={fetchWaQr}
+                                                onClick={() => fetchWaQr(false)}
                                                 disabled={isLoadingWaQr}
                                                 className="cursor-pointer text-xs"
                                             >

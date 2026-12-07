@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -126,38 +126,47 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
         }
     }, []);
 
-    const performReload = useCallback(() => {
+    const lastReloadAtRef = useRef<number>(0);
+
+    const performReload = useCallback((silent = false) => {
         const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
         const isUserTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
         if (isUserTyping) return;
 
-        setIsReloading(true);
+        lastReloadAtRef.current = Date.now();
+        if (!silent) {
+            setIsReloading(true);
+        }
         router.reload({
             only: ['orders', 'verifyingCount'],
+            async: true,
+            showProgress: !silent,
             onFinish: () => {
-                setIsReloading(false);
+                if (!silent) {
+                    setIsReloading(false);
+                }
             },
         });
     }, []);
 
-    // 10s auto-refresh interval
+    // 10s silent auto-refresh interval
     useEffect(() => {
         if (!isAutoRefreshing) return;
 
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible') {
-                performReload();
+                performReload(true);
             }
         }, 10000);
 
         return () => clearInterval(intervalId);
     }, [isAutoRefreshing, performReload]);
 
-    // Instant reload when tab becomes active again
+    // Instant silent reload when tab becomes active again
     useEffect(() => {
         const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible' && isAutoRefreshing) {
-                performReload();
+            if (document.visibilityState === 'visible' && isAutoRefreshing && Date.now() - lastReloadAtRef.current > 4000) {
+                performReload(true);
             }
         };
 
@@ -316,7 +325,7 @@ export default function OrdersIndex({ orders, filters, statuses }: OrdersIndexPr
                         {/* Manual Refresh Button */}
                         <button
                             type="button"
-                            onClick={performReload}
+                            onClick={() => performReload(false)}
                             disabled={isReloading}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-text text-xs font-semibold rounded-md border border-border transition-colors cursor-pointer disabled:opacity-60"
                             title="Segarkan daftar pesanan sekarang"

@@ -44,6 +44,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     }>().props;
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [liveVerifyingCount, setLiveVerifyingCount] = useState<number | undefined>(verifyingCount);
+
+    useEffect(() => {
+        setLiveVerifyingCount(verifyingCount);
+    }, [verifyingCount]);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
         if (typeof window !== 'undefined') {
             try {
@@ -105,19 +110,34 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         };
     }, [isMobileMenuOpen]);
 
-    // Global background sync for verifying count on other admin pages
+    // Global silent background sync for verifying count without Inertia page reloads or progress bar flicker
     useEffect(() => {
-        const intervalId = setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                if (!url.startsWith('/admin/orders') && url !== '/admin') {
-                    router.reload({
-                        only: ['verifyingCount'],
-                    });
-                }
-            }
-        }, 15000);
+        if (url.startsWith('/admin/orders') || url === '/admin') {
+            return;
+        }
 
-        return () => clearInterval(intervalId);
+        let cancelled = false;
+        const syncCount = async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const res = await fetch('/admin/verifying-count', {
+                    headers: { Accept: 'application/json' },
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!cancelled && typeof data?.count === 'number') {
+                    setLiveVerifyingCount((prev) => (prev === data.count ? prev : data.count));
+                }
+            } catch {
+                // ignore background network errors
+            }
+        };
+
+        const intervalId = setInterval(syncCount, 15000);
+        return () => {
+            cancelled = true;
+            clearInterval(intervalId);
+        };
     }, [url]);
 
     // Role and permission helpers
@@ -152,7 +172,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     href: '/admin/orders',
                     icon: ShoppingBag,
                     exact: false,
-                    badge: typeof verifyingCount === 'number' && verifyingCount > 0 ? verifyingCount : null,
+                    badge: typeof liveVerifyingCount === 'number' && liveVerifyingCount > 0 ? liveVerifyingCount : null,
                     visible: canAny('orders.view', 'orders.process', 'orders.replace'),
                 },
                 {
@@ -638,9 +658,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     >
                         <div className="relative">
                             <ShoppingBag className="w-5 h-5 shrink-0" />
-                            {typeof verifyingCount === 'number' && verifyingCount > 0 && (
+                            {typeof liveVerifyingCount === 'number' && liveVerifyingCount > 0 && (
                                 <span className="absolute -top-1.5 -right-2 px-1 min-w-4 h-4 text-[9px] font-mono font-bold rounded-full bg-info text-on-info flex items-center justify-center shadow-xs">
-                                    {verifyingCount > 99 ? '99+' : verifyingCount}
+                                    {liveVerifyingCount > 99 ? '99+' : liveVerifyingCount}
                                 </span>
                             )}
                         </div>

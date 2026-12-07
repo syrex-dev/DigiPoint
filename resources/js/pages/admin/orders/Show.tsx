@@ -179,23 +179,27 @@ export default function OrderShow({ order, availableAccounts }: ShowProps) {
         };
     }, [isApproveOpen, isRejectOpen, isReactivateOpen, isReplaceAccountOpen, isRevokeOpen, isFulfillOpen]);
 
-    // 10s auto-refresh if order is in active state (PENDING, VERIFYING)
+    // 10s silent auto-refresh if order is in active state (PENDING, VERIFYING)
     useEffect(() => {
         if (order.status !== 'PENDING' && order.status !== 'VERIFYING') return;
 
+        const reloadQuietly = () => {
+            router.reload({
+                only: ['order', 'availableAccounts', 'verifyingCount'],
+                async: true,
+                showProgress: false,
+            });
+        };
+
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen && !isFulfillOpen) {
-                router.reload({
-                    only: ['order', 'availableAccounts', 'verifyingCount'],
-                });
+                reloadQuietly();
             }
         }, 10000);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible' && !isApproveOpen && !isRejectOpen && !isReactivateOpen && !isReplaceAccountOpen && !isRevokeOpen && !isFulfillOpen) {
-                router.reload({
-                    only: ['order', 'availableAccounts', 'verifyingCount'],
-                });
+                reloadQuietly();
             }
         };
 

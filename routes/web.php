@@ -72,6 +72,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/verifying-count', function () {
+        return response()->json([
+            'count' => \App\Models\Order::where('status', \App\Enums\OrderStatus::VERIFYING)->count(),
+        ]);
+    })->name('verifying-count');
 
     // Orders Management
     Route::middleware('permission:orders.view')->group(function () {

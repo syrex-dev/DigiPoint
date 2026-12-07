@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -49,28 +49,36 @@ interface DashboardProps {
 export default function Dashboard({ todayCounts, quota, verifyingOrders }: DashboardProps) {
     const { verifyingCount } = usePage<{ verifyingCount?: number }>().props;
     const [isReloading, setIsReloading] = useState(false);
+    const lastReloadAtRef = useRef<number>(0);
 
-    const performReload = useCallback(() => {
-        setIsReloading(true);
+    const performReload = useCallback((silent = false) => {
+        lastReloadAtRef.current = Date.now();
+        if (!silent) {
+            setIsReloading(true);
+        }
         router.reload({
             only: ['todayCounts', 'quota', 'verifyingOrders', 'verifyingCount'],
+            async: true,
+            showProgress: !silent,
             onFinish: () => {
-                setIsReloading(false);
+                if (!silent) {
+                    setIsReloading(false);
+                }
             },
         });
     }, []);
 
-    // 10s auto-refresh on dashboard
+    // 10s silent auto-refresh on dashboard
     useEffect(() => {
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible') {
-                performReload();
+                performReload(true);
             }
         }, 10000);
 
         const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible') {
-                performReload();
+            if (document.visibilityState === 'visible' && Date.now() - lastReloadAtRef.current > 4000) {
+                performReload(true);
             }
         };
 
@@ -104,7 +112,7 @@ export default function Dashboard({ todayCounts, quota, verifyingOrders }: Dashb
                 >
                     <button
                         type="button"
-                        onClick={performReload}
+                        onClick={() => performReload(false)}
                         disabled={isReloading}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-text text-xs font-semibold rounded-md border border-border transition-colors cursor-pointer disabled:opacity-60"
                         title="Segarkan data dashboard"
