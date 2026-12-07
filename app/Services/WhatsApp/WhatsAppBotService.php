@@ -496,7 +496,7 @@ class WhatsAppBotService
             . "Contoh: KENDALA INV-20261124-ABCDEF Layar penuh profil limit\n\n"
             . "*[3] Panduan & Pertanyaan Umum*\n"
             . "Ketik *3* atau *FAQ*\n\n"
-            . "*[4] Chat dengan Admin (Manusia)*\n"
+            . "*[4] Chat dengan Admin*\n"
             . "Ketik *4* atau *CHAT ADMIN* untuk langsung terhubung dengan admin.\n\n"
             . "Katalog & pemesanan: {$storeUrl}";
     }
@@ -633,7 +633,7 @@ class WhatsAppBotService
             'sender_name' => $name,
             'category' => 'FEEDBACK',
             'message' => $messageText,
-            'bot_response' => 'Percakapan dialihkan ke admin (manusia). Bot dijeda untuk chat ini.',
+            'bot_response' => 'Percakapan dialihkan ke admin. Bot dijeda untuk chat ini.',
             'status' => 'FLAGGED',
         ]);
 
@@ -657,7 +657,7 @@ class WhatsAppBotService
         $adminWa = $this->normalizePhone((string) $setting->admin_whatsapp);
         $botWa = $this->normalizePhone((string) $setting->whatsapp_bot_phone);
 
-        $reply = "Baik {$name}, Anda sekarang terhubung dengan *Admin {$storeName}* (bukan bot).\n\n"
+        $reply = "Baik {$name}, Anda sekarang terhubung dengan *Admin {$storeName}*.\n\n"
             . "Asisten otomatis telah dijeda untuk percakapan ini. Silakan langsung tulis pesan atau pertanyaan Anda di sini — admin kami akan segera membalas langsung.";
 
         if (! empty($adminWa) && $adminWa !== $botWa) {
@@ -707,7 +707,7 @@ class WhatsAppBotService
             . "- Ketik *kode invoice* Anda (contoh: INV-20261124-ABCDEF) untuk cek status pesanan\n"
             . "- Ketik *KENDALA [Nomor Invoice] [Masalah]* untuk klaim garansi\n"
             . "- Ketik *FAQ* untuk pertanyaan umum\n"
-            . "- Ketik *CHAT ADMIN* untuk langsung terhubung dengan admin (manusia)\n"
+            . "- Ketik *CHAT ADMIN* untuk langsung terhubung dengan admin\n"
             . "- Ketik *MENU* untuk menampilkan daftar menu\n\n"
             . "Katalog produk: {$storeUrl}";
     }

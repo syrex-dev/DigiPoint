@@ -68,7 +68,7 @@ class WhatsAppBotTest extends TestCase
         $this->assertStringContainsString('Halo, Budi Santoso!', $reply);
         $this->assertStringContainsString('[1] Cek Status Pesanan', $reply);
         $this->assertStringContainsString('[2] Lapor Kendala & Garansi', $reply);
-        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $reply);
+        $this->assertStringContainsString('[4] Chat dengan Admin', $reply);
     }
 
     public function test_whatsapp_webhook_connects_directly_to_human_admin_and_pauses_bot(): void
@@ -89,7 +89,7 @@ class WhatsAppBotTest extends TestCase
             ]);
 
             $reply = $response->json('reply');
-            $this->assertStringContainsString('terhubung dengan *Admin DigiPoint Testing* (bukan bot)', $reply);
+            $this->assertStringContainsString('terhubung dengan *Admin DigiPoint Testing*.', $reply);
             $this->assertStringNotContainsString('[1] Cek Status Pesanan', $reply);
 
             // Subsequent messages from this buyer must NOT trigger any bot template
@@ -115,7 +115,7 @@ class WhatsAppBotTest extends TestCase
         ]);
 
         $resume->assertStatus(200);
-        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $resume->json('reply'));
+        $this->assertStringContainsString('[4] Chat dengan Admin', $resume->json('reply'));
     }
 
     public function test_whatsapp_webhook_pauses_bot_on_manual_admin_reply_and_resumes_on_bot_command(): void
@@ -157,7 +157,7 @@ class WhatsAppBotTest extends TestCase
         ]);
 
         $buyerAfterResume->assertStatus(200);
-        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $buyerAfterResume->json('reply'));
+        $this->assertStringContainsString('[4] Chat dengan Admin', $buyerAfterResume->json('reply'));
     }
 
     public function test_whatsapp_webhook_checks_order_status(): void
