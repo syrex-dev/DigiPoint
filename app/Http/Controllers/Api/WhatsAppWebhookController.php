@@ -71,6 +71,7 @@ class WhatsAppWebhookController extends Controller
             'message' => ['required', 'string', 'max:5000'],
             'name' => ['nullable', 'string', 'max:150'],
             'secret' => ['nullable', 'string'],
+            'from_admin' => ['nullable', 'boolean'],
         ]);
 
         $configuredSecret = config('notify.whatsapp.webhook_secret');
@@ -82,7 +83,8 @@ class WhatsAppWebhookController extends Controller
             $result = $botService->handleIncomingMessage(
                 from: $validated['from'],
                 messageText: $validated['message'],
-                senderName: $validated['name'] ?? null
+                senderName: $validated['name'] ?? null,
+                fromAdmin: (bool) ($validated['from_admin'] ?? false)
             );
 
             return response()->json($result);

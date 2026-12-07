@@ -21,9 +21,15 @@ class WhatsAppBotTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
+        ]);
+
         Setting::create([
             'store_name' => 'DigiPoint Testing',
             'whatsapp_bot_active' => true,
+            'whatsapp_bot_phone' => '6281299998888',
             'whatsapp_auto_reply' => true,
             'whatsapp_order_notify' => true,
         ]);
@@ -62,6 +68,96 @@ class WhatsAppBotTest extends TestCase
         $this->assertStringContainsString('Halo, Budi Santoso!', $reply);
         $this->assertStringContainsString('[1] Cek Status Pesanan', $reply);
         $this->assertStringContainsString('[2] Lapor Kendala & Garansi', $reply);
+        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $reply);
+    }
+
+    public function test_whatsapp_webhook_connects_directly_to_human_admin_and_pauses_bot(): void
+    {
+        foreach (['chat dengan admin', 'Halo, saya mau chat dengan admin', '4', 'admin'] as $idx => $phrase) {
+            $phone = '6281111111' . $idx;
+
+            $response = $this->postJson('/api/whatsapp/webhook', [
+                'from' => $phone,
+                'name' => 'Buyer ' . $idx,
+                'message' => $phrase,
+            ]);
+
+            $response->assertStatus(200);
+            $response->assertJson([
+                'ok' => true,
+                'handoff' => true,
+            ]);
+
+            $reply = $response->json('reply');
+            $this->assertStringContainsString('terhubung dengan *Admin DigiPoint Testing* (bukan bot)', $reply);
+            $this->assertStringNotContainsString('[1] Cek Status Pesanan', $reply);
+
+            // Subsequent messages from this buyer must NOT trigger any bot template
+            $followUp = $this->postJson('/api/whatsapp/webhook', [
+                'from' => $phone,
+                'name' => 'Buyer ' . $idx,
+                'message' => 'halo kak mau tanya stok produk',
+            ]);
+
+            $followUp->assertStatus(200);
+            $followUp->assertJson([
+                'ok' => true,
+                'reply' => null,
+                'handoff' => true,
+            ]);
+        }
+
+        // Explicit /menu command re-enables the automated bot
+        $resume = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '62811111110',
+            'name' => 'Buyer 0',
+            'message' => '/menu',
+        ]);
+
+        $resume->assertStatus(200);
+        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $resume->json('reply'));
+    }
+
+    public function test_whatsapp_webhook_pauses_bot_on_manual_admin_reply_and_resumes_on_bot_command(): void
+    {
+        $adminReply = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628987654321',
+            'name' => 'Siti',
+            'message' => 'Halo kak, ini dengan admin langsung ya',
+            'from_admin' => true,
+        ]);
+
+        $adminReply->assertStatus(200);
+        $adminReply->assertJson(['ok' => true, 'reply' => null]);
+
+        // Buyer replies "halo" -> bot stays silent so human admin can chat uninterrupted
+        $buyerReply = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628987654321',
+            'name' => 'Siti',
+            'message' => 'halo kak siap',
+        ]);
+
+        $buyerReply->assertStatus(200);
+        $buyerReply->assertJson(['ok' => true, 'reply' => null, 'handoff' => true]);
+
+        // Admin sends /bot -> automated bot resumes for this buyer
+        $adminResume = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628987654321',
+            'name' => 'Siti',
+            'message' => '/bot',
+            'from_admin' => true,
+        ]);
+
+        $adminResume->assertStatus(200);
+
+        $buyerAfterResume = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628987654321',
+            'name' => 'Siti',
+            'message' => 'halo',
+        ]);
+
+        $buyerAfterResume->assertStatus(200);
+        $this->assertStringContainsString('[4] Chat dengan Admin (Manusia)', $buyerAfterResume->json('reply'));
     }
 
     public function test_whatsapp_webhook_checks_order_status(): void

@@ -6,6 +6,7 @@ use App\Models\BotFeedback;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Services\Notification\AdminNotifier;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -214,47 +215,66 @@ class WhatsAppBotService
         return $res['ok'] ?? false;
     }
 
+    protected const HUMAN_HANDOFF_TTL_MINUTES = 120;
+
     /**
      * Handle incoming message from WhatsApp webhook and formulate response.
      *
-     * @return array{ok: bool, reply: ?string}
+     * @return array{ok: bool, reply: ?string, handoff?: bool}
      */
-    public function handleIncomingMessage(string $from, string $messageText, ?string $senderName = null): array
+    public function handleIncomingMessage(string $from, string $messageText, ?string $senderName = null, bool $fromAdmin = false): array
     {
         $setting = Setting::current();
-        if (! $setting->whatsapp_auto_reply) {
-            return ['ok' => true, 'reply' => null];
-        }
-
         $cleanFrom = $this->normalizePhone($from);
         $text = trim($messageText);
         $name = trim($senderName ?: '') ?: 'Pelanggan DigiPoint';
         $storeName = $setting->store_name ?: 'DigiPoint';
         $storeUrl = config('app.url', 'https://digipoint.synemax.web.id');
 
-        if (empty($text)) {
+        if ($fromAdmin) {
+            if (empty($cleanFrom)) {
+                return ['ok' => true, 'reply' => null];
+            }
+
+            $lowerAdminText = strtolower($text);
+            if (in_array($lowerAdminText, ['/bot', '#bot', '/auto'], true)) {
+                $this->endHumanHandoff($cleanFrom);
+            } else {
+                $this->startHumanHandoff($cleanFrom);
+            }
+
+            return ['ok' => true, 'reply' => null];
+        }
+
+        if (! $setting->whatsapp_auto_reply || empty($text)) {
             return ['ok' => true, 'reply' => null];
         }
 
         $lowerText = strtolower($text);
 
-        // 1. Menu / Start / Greeting
-        $isGreeting = in_array($lowerText, ['halo', 'hi', 'hai', 'p', 'tes', 'test', 'bantuan', 'min', 'admin', 'assalamualaikum', 'siang', 'malam', 'pagi', 'menu', 'help', '/start', '/menu', 'start'], true)
-            || str_starts_with($lowerText, 'halo')
-            || str_starts_with($lowerText, 'hai')
-            || str_starts_with($lowerText, 'menu')
-            || str_starts_with($lowerText, '/start')
-            || str_starts_with($lowerText, '/menu')
-            || str_starts_with($lowerText, 'assalamualaikum');
+        // 0. If buyer is already connected to a human admin, keep bot silent unless they explicitly re-enable bot
+        if (! empty($cleanFrom) && $this->isInHumanHandoff($cleanFrom)) {
+            if (in_array($lowerText, ['/menu', '/start', '/bot', 'kembali ke bot', 'aktifkan bot'], true)) {
+                $this->endHumanHandoff($cleanFrom);
 
-        if ($isGreeting) {
+                return [
+                    'ok' => true,
+                    'reply' => $this->getMainMenuText($name, $storeName, $storeUrl),
+                ];
+            }
+
+            // Refresh handoff window and forward follow-up message silently to admin
+            $this->startHumanHandoff($cleanFrom);
+            $this->forwardHumanChatMessage($cleanFrom, $name, $text);
+
             return [
                 'ok' => true,
-                'reply' => $this->getMainMenuText($name, $storeName, $storeUrl),
+                'reply' => null,
+                'handoff' => true,
             ];
         }
 
-        // 2. Invoice Inquiry check
+        // 1. Invoice Inquiry check
         if (preg_match('/INV-\d{8}-[A-Za-z0-9]+/i', $text, $matches)) {
             $matchedInvoice = strtoupper($matches[0]);
 
@@ -275,7 +295,7 @@ class WhatsAppBotService
             return $this->processOrderInquiry($cleanFrom, $name, $matchedInvoice, $storeName, $storeUrl);
         }
 
-        // 3. Complaint without explicit invoice
+        // 2. Complaint without explicit invoice
         if (
             str_starts_with($lowerText, 'kendala') ||
             str_starts_with($lowerText, 'lapor') ||
@@ -288,17 +308,53 @@ class WhatsAppBotService
             return $this->processIssueReport($cleanFrom, $name, $text, null, $storeName);
         }
 
-        // 4. FAQ request
-        if (in_array($lowerText, ['faq', 'panduan', 'bantuan faq', 'tanya', 'info', 'pertanyaan'], true)) {
+        // 3. Explicit Contact / Chat with Human Admin (must be checked BEFORE generic greetings!)
+        if ($this->isHumanAdminRequest($lowerText)) {
+            return $this->processHumanHandoff($cleanFrom, $name, $text, $storeName);
+        }
+
+        // 4. Numbered menu shortcuts (1, 2, 3) & FAQ
+        $strippedLower = rtrim(trim(preg_replace('/\s+/', ' ', $lowerText) ?? $lowerText), " \t\n\r\0\x0B?!.,");
+        if (in_array($strippedLower, ['1', 'no 1', 'nomor 1', 'pilihan 1', 'opsi 1', 'menu 1', 'cek pesanan', 'cek status pesanan'], true)) {
+            return [
+                'ok' => true,
+                'reply' => "*[CEK STATUS PESANAN]*\n\n"
+                    . "Silakan kirim *nomor invoice* Anda di sini.\n"
+                    . "Contoh: *INV-20261124-ABCDEF*",
+            ];
+        }
+
+        if (in_array($strippedLower, ['2', 'no 2', 'nomor 2', 'pilihan 2', 'opsi 2', 'menu 2', 'lapor kendala', 'klaim garansi'], true)) {
+            return [
+                'ok' => true,
+                'reply' => "*[LAPOR KENDALA & GARANSI]*\n\n"
+                    . "Silakan kirim laporan Anda dengan format:\n"
+                    . "*KENDALA [Nomor Invoice] [Detail Masalah]*\n\n"
+                    . "Contoh: KENDALA INV-20261124-ABCDEF Layar penuh profil limit",
+            ];
+        }
+
+        if (in_array($strippedLower, ['3', 'no 3', 'nomor 3', 'pilihan 3', 'opsi 3', 'menu 3', 'faq', 'panduan', 'bantuan faq', 'tanya', 'info', 'pertanyaan'], true)) {
             return [
                 'ok' => true,
                 'reply' => $this->getFaqText($storeName),
             ];
         }
 
-        // 5. Contact Admin
-        if (str_starts_with($lowerText, 'admin') || str_starts_with($lowerText, 'cs') || str_starts_with($lowerText, 'kontak')) {
-            return $this->processHumanHandoff($cleanFrom, $name, $text, $storeName);
+        // 5. Menu / Start / Greeting
+        $isGreeting = in_array($strippedLower, ['halo', 'hi', 'hai', 'p', 'tes', 'test', 'bantuan', 'assalamualaikum', 'siang', 'malam', 'pagi', 'menu', 'help', '/start', '/menu', 'start'], true)
+            || str_starts_with($lowerText, 'halo')
+            || str_starts_with($lowerText, 'hai')
+            || str_starts_with($lowerText, 'menu')
+            || str_starts_with($lowerText, '/start')
+            || str_starts_with($lowerText, '/menu')
+            || str_starts_with($lowerText, 'assalamualaikum');
+
+        if ($isGreeting) {
+            return [
+                'ok' => true,
+                'reply' => $this->getMainMenuText($name, $storeName, $storeUrl),
+            ];
         }
 
         // 6. Default Fallback
@@ -308,21 +364,140 @@ class WhatsAppBotService
         ];
     }
 
+    protected function handoffCacheKey(string $phone): string
+    {
+        return "wa_human_handoff:{$phone}";
+    }
+
+    public function isInHumanHandoff(string $phone): bool
+    {
+        $cleanPhone = $this->normalizePhone($phone);
+        if (empty($cleanPhone)) {
+            return false;
+        }
+
+        return (bool) Cache::get($this->handoffCacheKey($cleanPhone), false);
+    }
+
+    public function startHumanHandoff(string $phone): void
+    {
+        $cleanPhone = $this->normalizePhone($phone);
+        if (empty($cleanPhone)) {
+            return;
+        }
+
+        Cache::put($this->handoffCacheKey($cleanPhone), true, now()->addMinutes(self::HUMAN_HANDOFF_TTL_MINUTES));
+    }
+
+    public function endHumanHandoff(string $phone): void
+    {
+        $cleanPhone = $this->normalizePhone($phone);
+        if (empty($cleanPhone)) {
+            return;
+        }
+
+        Cache::forget($this->handoffCacheKey($cleanPhone));
+    }
+
+    protected function isHumanAdminRequest(string $lowerText): bool
+    {
+        $normalized = trim(preg_replace('/\s+/', ' ', $lowerText) ?? $lowerText);
+        $stripped = rtrim($normalized, " \t\n\r\0\x0B?!.,");
+
+        $exactMatches = [
+            '4',
+            'no 4',
+            'nomor 4',
+            'pilihan 4',
+            'opsi 4',
+            'menu 4',
+            'admin',
+            'min',
+            'cs',
+            'kontak',
+            'operator',
+            'manusia',
+            'human',
+            'live chat',
+            'livechat',
+            'customer service',
+            'chat admin',
+            'chat dengan admin',
+            'chat sama admin',
+            'chat tim toko',
+            'hubungi admin',
+            'hubungi tim toko',
+            'bicara dengan admin',
+            'tanya admin',
+            'kontak admin',
+            'bukan bot',
+        ];
+
+        if (in_array($stripped, $exactMatches, true)) {
+            return true;
+        }
+
+        if (
+            str_starts_with($normalized, 'admin ') ||
+            str_starts_with($normalized, 'cs ') ||
+            str_starts_with($normalized, 'kontak ')
+        ) {
+            return true;
+        }
+
+        $phrases = [
+            'chat dengan admin',
+            'chat admin',
+            'chat sama admin',
+            'chat ke admin',
+            'hubungin admin',
+            'hubungi admin',
+            'hubungi tim toko',
+            'bicara dengan admin',
+            'bicara sama admin',
+            'ngobrol dengan admin',
+            'ngobrol sama admin',
+            'sambung ke admin',
+            'sambungkan ke admin',
+            'sambungkan dengan admin',
+            'terhubung dengan admin',
+            'terhubung ke admin',
+            'langsung dengan admin',
+            'langsung ke admin',
+            'langsung admin',
+            'admin manusia',
+            'customer service',
+            'live chat',
+            'bukan bot',
+        ];
+
+        foreach ($phrases as $phrase) {
+            if (str_contains($normalized, $phrase)) {
+                return true;
+            }
+        }
+
+        return (bool) preg_match(
+            '/\b(chat|hubungi|hubungin|bicara|ngobrol|minta|mau|butuh|pilih|panggil|sambung\w*|terhubung)\b.{0,25}\b(admin|cs|operator|manusia|seller|penjual)\b/i',
+            $normalized
+        );
+    }
+
     protected function getMainMenuText(string $name, string $storeName, string $storeUrl): string
     {
         return "*Halo, {$name}!*\n"
             . "Selamat datang di Layanan Pelanggan *{$storeName}* (Asisten Otomatis).\n\n"
-            . "Sistem kami aktif melayani Anda dengan opsi respon instan:\n\n"
+            . "Silakan pilih layanan yang Anda butuhkan:\n\n"
             . "*[1] Cek Status Pesanan*\n"
-            . "Ketik nomor invoice Anda langsung di sini.\n"
+            . "Ketik *1* atau langsung kirim nomor invoice Anda.\n"
             . "Contoh: INV-20261124-ABCDEF\n\n"
             . "*[2] Lapor Kendala & Garansi*\n"
-            . "Ketik: *KENDALA [Nomor Invoice] [Detail Masalah]*\n"
+            . "Ketik *2* atau: *KENDALA [Nomor Invoice] [Detail Masalah]*\n"
             . "Contoh: KENDALA INV-20261124-ABCDEF Layar penuh profil limit\n\n"
             . "*[3] Panduan & Pertanyaan Umum*\n"
-            . "Ketik: *FAQ*\n\n"
-            . "*[4] Hubungi Tim Toko*\n"
-            . "Ketik: *ADMIN [Pesan atau pertanyaan Anda]*\n\n"
+            . "Ketik *3* atau *FAQ*\n\n"
+            . "*[4] Chat dengan Admin (Manusia)*\n"
+            . "Ketik *4* atau *CHAT ADMIN* untuk langsung terhubung dengan admin.\n\n"
             . "Katalog & pemesanan: {$storeUrl}";
     }
 
@@ -450,13 +625,15 @@ class WhatsAppBotService
 
     protected function processHumanHandoff(string $phone, string $name, string $messageText, string $storeName): array
     {
+        $this->startHumanHandoff($phone);
+
         $feedback = BotFeedback::create([
             'telegram_user_id' => "wa:{$phone}",
             'telegram_username' => $phone,
             'sender_name' => $name,
             'category' => 'FEEDBACK',
             'message' => $messageText,
-            'bot_response' => 'Pesan diteruskan ke tim admin toko via WhatsApp.',
+            'bot_response' => 'Percakapan dialihkan ke admin (manusia). Bot dijeda untuk chat ini.',
             'status' => 'FLAGGED',
         ]);
 
@@ -464,10 +641,11 @@ class WhatsAppBotService
 
         try {
             $notifier = app(AdminNotifier::class);
-            $adminAlert = "💬 [PESAN MASUK DARI PELANGGAN WA]\n"
+            $adminAlert = "💬 [PERMINTAAN CHAT ADMIN WA]\n"
                 . "ID Pesan: #{$ticketCode}\n"
                 . "Dari: {$name} (+{$phone})\n"
                 . "Isi Pesan: {$messageText}\n"
+                . "Status Bot: Dijeda otomatis (Menunggu balasan admin)\n"
                 . "Balas Sekarang: https://wa.me/{$phone}";
 
             $notifier->send($adminAlert);
@@ -475,14 +653,37 @@ class WhatsAppBotService
             Log::warning('[WhatsAppBot] Failed to forward message: ' . $e->getMessage());
         }
 
-        $reply = "*[PESAN DITERUSKAN KE ADMIN]*\n\n"
-            . "Pesan Anda (#{$ticketCode}) telah berhasil dicatat dan diteruskan ke tim admin {$storeName}.\n\n"
-            . "Admin akan membaca dan membalas pesan Anda sesegera mungkin di jendela chat ini saat jam kerja toko.";
+        $setting = Setting::current();
+        $adminWa = $this->normalizePhone((string) $setting->admin_whatsapp);
+        $botWa = $this->normalizePhone((string) $setting->whatsapp_bot_phone);
+
+        $reply = "Baik {$name}, Anda sekarang terhubung dengan *Admin {$storeName}* (bukan bot).\n\n"
+            . "Asisten otomatis telah dijeda untuk percakapan ini. Silakan langsung tulis pesan atau pertanyaan Anda di sini — admin kami akan segera membalas langsung.";
+
+        if (! empty($adminWa) && $adminWa !== $botWa) {
+            $reply .= "\n\nAnda juga dapat chat langsung ke WhatsApp Admin di:\nhttps://wa.me/{$adminWa}";
+        }
 
         return [
             'ok' => true,
             'reply' => $reply,
+            'handoff' => true,
         ];
+    }
+
+    protected function forwardHumanChatMessage(string $phone, string $name, string $messageText): void
+    {
+        try {
+            $notifier = app(AdminNotifier::class);
+            $adminAlert = "💬 [CHAT MASUK WA - MODE ADMIN]\n"
+                . "Dari: {$name} (+{$phone})\n"
+                . "Pesan: {$messageText}\n"
+                . "Balas di WA: https://wa.me/{$phone}";
+
+            $notifier->send($adminAlert);
+        } catch (Throwable $e) {
+            Log::warning('[WhatsAppBot] Failed to forward human-handoff message: ' . $e->getMessage());
+        }
     }
 
     protected function getFaqText(string $storeName): string
@@ -502,11 +703,11 @@ class WhatsAppBotService
     protected function getFallbackText(string $name, string $storeName, string $storeUrl): string
     {
         return "Halo {$name}, pesan Anda diterima di Layanan Otomatis {$storeName}.\n\n"
-            . "Untuk respon instan, silakan gunakan panduan berikut:\n"
+            . "Untuk respon instan, silakan pilih:\n"
             . "- Ketik *kode invoice* Anda (contoh: INV-20261124-ABCDEF) untuk cek status pesanan\n"
             . "- Ketik *KENDALA [Nomor Invoice] [Masalah]* untuk klaim garansi\n"
             . "- Ketik *FAQ* untuk pertanyaan umum\n"
-            . "- Ketik *ADMIN [Pesan]* untuk bicara dengan tim kami\n"
+            . "- Ketik *CHAT ADMIN* untuk langsung terhubung dengan admin (manusia)\n"
             . "- Ketik *MENU* untuk menampilkan daftar menu\n\n"
             . "Katalog produk: {$storeUrl}";
     }

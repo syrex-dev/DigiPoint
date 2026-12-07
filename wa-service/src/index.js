@@ -29,6 +29,14 @@ let isConnected = false;
 let connectedPhone = null;
 let connectedName = null;
 let isConnecting = false;
+const sentByBotIds = new Set();
+
+function trackBotMessage(sentMsg) {
+  const id = sentMsg?.key?.id;
+  if (!id) return;
+  sentByBotIds.add(id);
+  setTimeout(() => sentByBotIds.delete(id), 120000);
+}
 
 // Ensure session directory exists
 if (!fs.existsSync(SESSION_DIR)) {
@@ -116,7 +124,7 @@ async function startWhatsApp() {
 
       for (const msg of messages) {
         try {
-          if (!msg.message || msg.key.fromMe) continue;
+          if (!msg.message) continue;
 
           const remoteJid = msg.key.remoteJid;
           // Ignore groups and status broadcasts
@@ -124,24 +132,50 @@ async function startWhatsApp() {
             continue;
           }
 
+          const isFromMe = Boolean(msg.key.fromMe);
+          if (isFromMe) {
+            const msgId = msg.key.id;
+            if (msgId && sentByBotIds.has(msgId)) {
+              sentByBotIds.delete(msgId);
+              continue;
+            }
+          }
+
           // Extract text content
           const text =
             msg.message?.conversation ||
             msg.message?.extendedTextMessage?.text ||
             msg.message?.imageMessage?.caption ||
+            msg.message?.videoMessage?.caption ||
             '';
 
-          if (!text || text.trim() === '') continue;
+          if (!isFromMe && (!text || text.trim() === '')) continue;
 
           const senderPhone = remoteJid.replace('@s.whatsapp.net', '');
           const pushName = msg.pushName || 'Pelanggan';
 
+          if (isFromMe) {
+            console.log(`[DigiPoint-WA] Manual admin reply to +${senderPhone}; syncing handoff state`);
+            await fetch(LARAVEL_WEBHOOK_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                from: senderPhone,
+                name: pushName,
+                message: text.trim() || '[Balasan Admin]',
+                from_admin: true,
+                secret: LARAVEL_WEBHOOK_SECRET
+              })
+            }).catch((err) => console.error('[DigiPoint-WA] Admin handoff sync error:', err));
+            continue;
+          }
+
           console.log(`[DigiPoint-WA] Inbound from +${senderPhone} (${pushName}): "${text.slice(0, 50)}"`);
 
-          // Human simulation: Show typing presence
-          await sock.sendPresenceUpdate('composing', remoteJid);
-
-          // Forward to Laravel Webhook
+          // Forward to Laravel Webhook first (only show typing when bot will actually reply)
           const payload = {
             from: senderPhone,
             name: pushName,
@@ -160,7 +194,6 @@ async function startWhatsApp() {
 
           if (!webhookRes.ok) {
             console.error(`[DigiPoint-WA] Webhook returned HTTP ${webhookRes.status}`);
-            await sock.sendPresenceUpdate('available', remoteJid);
             continue;
           }
 
@@ -168,14 +201,15 @@ async function startWhatsApp() {
           const replyText = responseData?.reply;
 
           if (replyText && typeof replyText === 'string' && replyText.trim() !== '') {
-            // Typing delay: wait 1.2s to simulate real interaction
+            // Human simulation: Show typing presence only when bot is replying
+            await sock.sendPresenceUpdate('composing', remoteJid);
             await new Promise((r) => setTimeout(r, 1200));
 
-            await sock.sendMessage(remoteJid, { text: replyText });
+            const sentMsg = await sock.sendMessage(remoteJid, { text: replyText });
+            trackBotMessage(sentMsg);
+            await sock.sendPresenceUpdate('available', remoteJid);
             console.log(`[DigiPoint-WA] Replied to +${senderPhone}`);
           }
-
-          await sock.sendPresenceUpdate('available', remoteJid);
         } catch (err) {
           console.error('[DigiPoint-WA] Error processing inbound message:', err);
         }
@@ -232,7 +266,8 @@ app.post('/send', async (req, res) => {
     }
 
     const targetJid = `${cleanPhone}@s.whatsapp.net`;
-    await sock.sendMessage(targetJid, { text: message });
+    const sentMsg = await sock.sendMessage(targetJid, { text: message });
+    trackBotMessage(sentMsg);
 
     console.log(`[DigiPoint-WA] Outbound sent to +${cleanPhone}`);
     return res.json({ ok: true, message: 'Message sent successfully' });
