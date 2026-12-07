@@ -16,7 +16,10 @@ import {
     HelpCircle,
     User,
     Check,
-    X
+    X,
+    PhoneCall,
+    PlayCircle,
+    Globe
 } from 'lucide-react';
 import { InAppSelect } from '@/components/ui/in-app-select';
 
@@ -33,6 +36,9 @@ interface BotFeedbackItem {
     status: 'AUTO_RESOLVED' | 'FLAGGED' | 'RESOLVED' | string;
     admin_note: string | null;
     created_at: string;
+    channel?: 'whatsapp' | 'telegram' | 'web' | string;
+    wa_phone?: string | null;
+    wa_handoff_active?: boolean;
     order?: {
         id: number;
         invoice_code: string;
@@ -66,6 +72,8 @@ interface IndexProps {
         hasToken: boolean;
         adminChatConfigured: boolean;
         retentionDays?: number;
+        waBotConnected?: boolean;
+        waBotPhone?: string | null;
     };
 }
 
@@ -85,6 +93,10 @@ export default function BotFeedbacksIndex({
     const [cleanupDays, setCleanupDays] = useState<number>(botInfo.retentionDays ?? 30);
     const [isCleaning, setIsCleaning] = useState(false);
     const [feedbackToDelete, setFeedbackToDelete] = useState<BotFeedbackItem | null>(null);
+    const [waReplyTarget, setWaReplyTarget] = useState<BotFeedbackItem | null>(null);
+    const [waReplyMessage, setWaReplyMessage] = useState('');
+    const [waResumeBotAfterReply, setWaResumeBotAfterReply] = useState(false);
+    const [isSendingWaReply, setIsSendingWaReply] = useState(false);
 
     const handleFilter = (cat?: string, st?: string) => {
         router.get(
@@ -141,6 +153,29 @@ export default function BotFeedbacksIndex({
         router.delete(`/admin/bot-feedbacks/${feedbackToDelete.id}`, {
             preserveScroll: true,
             onFinish: () => setFeedbackToDelete(null),
+        });
+    };
+
+    const handleSendWaReply = () => {
+        if (!waReplyTarget || !waReplyMessage.trim()) return;
+        setIsSendingWaReply(true);
+        router.post(`/admin/bot-feedbacks/${waReplyTarget.id}/reply-wa`, {
+            message: waReplyMessage.trim(),
+            resume_bot: waResumeBotAfterReply,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setWaReplyTarget(null);
+                setWaReplyMessage('');
+                setWaResumeBotAfterReply(false);
+            },
+            onFinish: () => setIsSendingWaReply(false),
+        });
+    };
+
+    const handleResumeWaBot = (feedback: BotFeedbackItem) => {
+        router.post(`/admin/bot-feedbacks/${feedback.id}/resume-bot`, {}, {
+            preserveScroll: true,
         });
     };
 
@@ -214,7 +249,7 @@ export default function BotFeedbacksIndex({
                             </span>
                         </div>
                         <p className="text-xs sm:text-sm text-text-2 mt-1">
-                            Semua obrolan kendala dan pertanyaan buyer dijawab otomatis oleh bot Telegram 24/7. Admin tetap dapat memantau setiap pesan tanpa harus membalas manual.
+                            Semua obrolan kendala dan pertanyaan buyer dari Telegram, WhatsApp, dan Web Chat dipantau di sini — termasuk kendali balas langsung WA &amp; status jeda bot.
                         </p>
                     </div>
 
@@ -407,25 +442,59 @@ export default function BotFeedbacksIndex({
                                         <tr key={fb.id} className="hover:bg-surface-hover/50 transition-colors">
                                             {/* Pengirim */}
                                             <td className="py-3.5 px-4 align-top">
-                                                <div className="space-y-0.5">
+                                                <div className="space-y-1">
                                                     <div className="font-semibold text-text flex items-center gap-1.5">
                                                         <User className="w-3.5 h-3.5 text-text-muted" />
                                                         <span>{fb.sender_name || 'Buyer'}</span>
                                                     </div>
-                                                    {fb.telegram_username && (
-                                                        <a
-                                                            href={`https://t.me/${fb.telegram_username}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-[11px] text-accent-text hover:underline block"
-                                                        >
-                                                            @{fb.telegram_username}
-                                                        </a>
-                                                    )}
-                                                    {fb.telegram_user_id && (
-                                                        <span className="text-[10px] font-mono text-text-muted block">
-                                                            ID: {fb.telegram_user_id}
-                                                        </span>
+
+                                                    {fb.channel === 'whatsapp' && fb.wa_phone ? (
+                                                        <div className="space-y-1">
+                                                            <a
+                                                                href={`https://wa.me/${fb.wa_phone}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline"
+                                                            >
+                                                                <PhoneCall className="w-3 h-3" />
+                                                                <span>+{fb.wa_phone}</span>
+                                                            </a>
+                                                            {fb.wa_handoff_active && (
+                                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning border border-warning/30">
+                                                                    <span>Bot Dijeda (Mode Admin)</span>
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : fb.channel === 'web' ? (
+                                                        <div className="space-y-0.5">
+                                                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-info">
+                                                                <Globe className="w-3 h-3" />
+                                                                <span>Web In-App Chat</span>
+                                                            </span>
+                                                            {fb.telegram_username && (
+                                                                <span className="text-[10px] font-mono text-text-muted block">
+                                                                    Sesi: {fb.telegram_username}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <>
+                                                            {fb.telegram_username && (
+                                                                <a
+                                                                    href={`https://t.me/${fb.telegram_username}`}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="text-[11px] text-accent-text hover:underline block"
+                                                                >
+                                                                    @{fb.telegram_username}
+                                                                </a>
+                                                            )}
+                                                            {fb.telegram_user_id && (
+                                                                <span className="text-[10px] font-mono text-text-muted block">
+                                                                    ID: {fb.telegram_user_id}
+                                                                </span>
+                                                            )}
+                                                        </>
                                                     )}
                                                 </div>
                                             </td>
@@ -513,7 +582,33 @@ export default function BotFeedbacksIndex({
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-1 pt-1">
+                                                     <div className="flex items-center gap-1 pt-1">
+                                                        {fb.channel === 'whatsapp' && fb.wa_phone && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setWaReplyTarget(fb);
+                                                                    setWaReplyMessage('');
+                                                                    setWaResumeBotAfterReply(false);
+                                                                }}
+                                                                className="p-1 rounded hover:bg-accent/15 text-accent-text cursor-pointer transition-colors"
+                                                                title="Balas via WhatsApp"
+                                                            >
+                                                                <Send className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+
+                                                        {fb.channel === 'whatsapp' && fb.wa_handoff_active && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleResumeWaBot(fb)}
+                                                                className="p-1 rounded hover:bg-warning/15 text-warning cursor-pointer transition-colors"
+                                                                title="Akhiri Sesi Admin & Aktifkan Bot WA Kembali"
+                                                            >
+                                                                <PlayCircle className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+
                                                         <button
                                                             type="button"
                                                             onClick={() => handleToggleStatus(fb, fb.status === 'RESOLVED' ? 'AUTO_RESOLVED' : 'RESOLVED')}
@@ -581,6 +676,101 @@ export default function BotFeedbacksIndex({
                     )}
                 </div>
             </div>
+
+            {/* Modal: Balas Langsung WhatsApp */}
+            {waReplyTarget && (
+                <div
+                    className="fixed inset-0 z-50 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setWaReplyTarget(null)}
+                >
+                    <div
+                        className="w-full max-w-md bg-surface border border-border-strong rounded-xl p-5 shadow-2xl space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-border pb-2.5">
+                            <h3 className="text-sm font-bold text-text flex items-center gap-1.5">
+                                <PhoneCall className="w-4 h-4 text-accent-text" />
+                                <span>Balas WhatsApp ({waReplyTarget.sender_name || 'Buyer'})</span>
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setWaReplyTarget(null)}
+                                className="p-1 rounded text-text-2 hover:text-text cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="bg-surface-2 border border-border rounded-lg p-2.5 text-[11px] text-text-2 space-y-1">
+                            <div className="font-semibold text-text">
+                                Tujuan: +{waReplyTarget.wa_phone}
+                                {waReplyTarget.invoice_code ? ` • ${waReplyTarget.invoice_code}` : ''}
+                            </div>
+                            <p className="line-clamp-3 italic">"{waReplyTarget.message}"</p>
+                        </div>
+
+                        {!botInfo.waBotConnected && (
+                            <div className="p-2.5 rounded-lg bg-warning/10 border border-warning/30 text-[11px] text-warning">
+                                Bot WhatsApp lokal sedang tidak terhubung. Anda tetap bisa membuka aplikasi WhatsApp melalui tautan di bawah.
+                            </div>
+                        )}
+
+                        <div className="space-y-1.5 text-xs">
+                            <label className="font-semibold text-text block">Pesan Balasan Admin:</label>
+                            <textarea
+                                value={waReplyMessage}
+                                onChange={(e) => setWaReplyMessage(e.target.value)}
+                                rows={4}
+                                placeholder="Tulis balasan untuk buyer..."
+                                className="w-full p-2.5 text-xs bg-surface-2 border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:border-accent resize-none"
+                            />
+                        </div>
+
+                        <label className="flex items-center gap-2 text-xs text-text-2 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                checked={waResumeBotAfterReply}
+                                onChange={(e) => setWaResumeBotAfterReply(e.target.checked)}
+                                className="rounded border-border text-accent focus:ring-accent"
+                            />
+                            <span>Aktifkan bot otomatis kembali setelah balasan ini dikirim</span>
+                        </label>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                            {waReplyTarget.wa_phone ? (
+                                <a
+                                    href={`https://wa.me/${waReplyTarget.wa_phone}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[11px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1"
+                                >
+                                    <ExternalLink className="w-3 h-3" />
+                                    <span>Buka WhatsApp App</span>
+                                </a>
+                            ) : <span />}
+
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setWaReplyTarget(null)}
+                                    className="px-3 py-1.5 text-xs text-text-2 hover:text-text rounded cursor-pointer"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isSendingWaReply || !waReplyMessage.trim() || !botInfo.waBotConnected}
+                                    onClick={handleSendWaReply}
+                                    className="px-4 py-1.5 bg-accent hover:bg-accent-hover disabled:opacity-40 text-on-accent text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                >
+                                    <Send className="w-3.5 h-3.5" />
+                                    <span>{isSendingWaReply ? 'Mengirim...' : 'Kirim Balasan'}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Modal: Admin Internal Note */}
             {isNoteModalOpen && selectedFeedback && (

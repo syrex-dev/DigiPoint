@@ -4,6 +4,7 @@ namespace App\Services\WhatsApp;
 
 use App\Models\BotFeedback;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Services\Notification\AdminNotifier;
 use Illuminate\Support\Facades\Cache;
@@ -237,7 +238,7 @@ class WhatsAppBotService
             }
 
             $lowerAdminText = strtolower($text);
-            if (in_array($lowerAdminText, ['/bot', '#bot', '/auto'], true)) {
+            if (in_array($lowerAdminText, ['/bot', '#bot', '/auto', '/selesai', '#selesai'], true)) {
                 $this->endHumanHandoff($cleanFrom);
             } else {
                 $this->startHumanHandoff($cleanFrom);
@@ -254,7 +255,7 @@ class WhatsAppBotService
 
         // 0. If buyer is already connected to a human admin, keep bot silent unless they explicitly re-enable bot
         if (! empty($cleanFrom) && $this->isInHumanHandoff($cleanFrom)) {
-            if (in_array($lowerText, ['/menu', '/start', '/bot', 'kembali ke bot', 'aktifkan bot'], true)) {
+            if (in_array($lowerText, ['/menu', '/start', '/bot', '/selesai', 'selesai chat', 'kembali ke bot', 'aktifkan bot'], true)) {
                 $this->endHumanHandoff($cleanFrom);
 
                 return [
@@ -265,7 +266,7 @@ class WhatsAppBotService
 
             // Refresh handoff window and forward follow-up message silently to admin
             $this->startHumanHandoff($cleanFrom);
-            $this->forwardHumanChatMessage($cleanFrom, $name, $text);
+            $this->forwardHumanChatMessage($cleanFrom, $name, $text, $storeUrl);
 
             return [
                 'ok' => true,
@@ -313,15 +314,10 @@ class WhatsAppBotService
             return $this->processHumanHandoff($cleanFrom, $name, $text, $storeName);
         }
 
-        // 4. Numbered menu shortcuts (1, 2, 3) & FAQ
+        // 4. Numbered menu shortcuts (1, 2, 3, 5), Catalog & FAQ
         $strippedLower = rtrim(trim(preg_replace('/\s+/', ' ', $lowerText) ?? $lowerText), " \t\n\r\0\x0B?!.,");
-        if (in_array($strippedLower, ['1', 'no 1', 'nomor 1', 'pilihan 1', 'opsi 1', 'menu 1', 'cek pesanan', 'cek status pesanan'], true)) {
-            return [
-                'ok' => true,
-                'reply' => "*[CEK STATUS PESANAN]*\n\n"
-                    . "Silakan kirim *nomor invoice* Anda di sini.\n"
-                    . "Contoh: *INV-20261124-ABCDEF*",
-            ];
+        if (in_array($strippedLower, ['1', 'no 1', 'nomor 1', 'pilihan 1', 'opsi 1', 'menu 1', 'cek pesanan', 'cek status pesanan', 'pesanan saya', 'status pesanan'], true)) {
+            return $this->processPhoneOrderLookup($cleanFrom, $name, $storeName, $storeUrl);
         }
 
         if (in_array($strippedLower, ['2', 'no 2', 'nomor 2', 'pilihan 2', 'opsi 2', 'menu 2', 'lapor kendala', 'klaim garansi'], true)) {
@@ -337,8 +333,20 @@ class WhatsAppBotService
         if (in_array($strippedLower, ['3', 'no 3', 'nomor 3', 'pilihan 3', 'opsi 3', 'menu 3', 'faq', 'panduan', 'bantuan faq', 'tanya', 'info', 'pertanyaan'], true)) {
             return [
                 'ok' => true,
-                'reply' => $this->getFaqText($storeName),
+                'reply' => $this->getFaqText($storeName, $setting->business_hours),
             ];
+        }
+
+        if (in_array($strippedLower, ['5', 'no 5', 'nomor 5', 'pilihan 5', 'opsi 5', 'menu 5', 'katalog', 'produk', 'daftar produk', 'list', 'list produk', 'harga', 'daftar harga', 'stok', 'ready'], true)) {
+            return $this->processCatalogInquiry($storeName, $storeUrl);
+        }
+
+        if (preg_match('/^(?:harga|stok|beli|order|paket|info|katalog|produk|ada)\s+(.{2,40})$/i', $strippedLower, $prodMatch)) {
+            $keyword = trim($prodMatch[1]);
+            $catalogResponse = $this->processCatalogInquiry($storeName, $storeUrl, $keyword);
+            if ($catalogResponse !== null) {
+                return $catalogResponse;
+            }
         }
 
         // 5. Menu / Start / Greeting
@@ -357,7 +365,15 @@ class WhatsAppBotService
             ];
         }
 
-        // 6. Default Fallback
+        // 6. Direct product name query before generic fallback
+        if (strlen($strippedLower) >= 3 && strlen($strippedLower) <= 40) {
+            $catalogResponse = $this->processCatalogInquiry($storeName, $storeUrl, $strippedLower);
+            if ($catalogResponse !== null) {
+                return $catalogResponse;
+            }
+        }
+
+        // 7. Default Fallback
         return [
             'ok' => true,
             'reply' => $this->getFallbackText($name, $storeName, $storeUrl),
@@ -486,19 +502,195 @@ class WhatsAppBotService
     protected function getMainMenuText(string $name, string $storeName, string $storeUrl): string
     {
         return "*Halo, {$name}!*\n"
-            . "Selamat datang di Layanan Pelanggan *{$storeName}* (Asisten Otomatis).\n\n"
+            . "Selamat datang di Layanan Pelanggan *{$storeName}*.\n\n"
             . "Silakan pilih layanan yang Anda butuhkan:\n\n"
             . "*[1] Cek Status Pesanan*\n"
-            . "Ketik *1* atau langsung kirim nomor invoice Anda.\n"
-            . "Contoh: INV-20261124-ABCDEF\n\n"
+            . "Ketik *1* (cek otomatis nomor ini) atau kirim nomor invoice (contoh: INV-20261124-ABCDEF).\n\n"
             . "*[2] Lapor Kendala & Garansi*\n"
-            . "Ketik *2* atau: *KENDALA [Nomor Invoice] [Detail Masalah]*\n"
-            . "Contoh: KENDALA INV-20261124-ABCDEF Layar penuh profil limit\n\n"
+            . "Ketik *2* atau: *KENDALA [Nomor Invoice] [Detail Masalah]*\n\n"
             . "*[3] Panduan & Pertanyaan Umum*\n"
             . "Ketik *3* atau *FAQ*\n\n"
             . "*[4] Chat dengan Admin*\n"
             . "Ketik *4* atau *CHAT ADMIN* untuk langsung terhubung dengan admin.\n\n"
-            . "Katalog & pemesanan: {$storeUrl}";
+            . "*[5] Katalog & Harga Produk*\n"
+            . "Ketik *5* atau *KATALOG* (bisa juga langsung ketik nama produk).\n\n"
+            . "Katalog lengkap: {$storeUrl}";
+    }
+
+    /**
+     * Build common phone format variants for database matching.
+     *
+     * @return string[]
+     */
+    protected function phoneVariants(string $phone): array
+    {
+        $clean = $this->normalizePhone($phone);
+        if (empty($clean)) {
+            return [];
+        }
+
+        $variants = [$clean, '+' . $clean];
+        if (str_starts_with($clean, '628')) {
+            $local = '0' . substr($clean, 2);
+            $variants[] = $local;
+            $variants[] = substr($clean, 2);
+        }
+
+        return array_values(array_unique(array_filter($variants)));
+    }
+
+    protected function findLatestOrderByPhone(string $phone): ?Order
+    {
+        $variants = $this->phoneVariants($phone);
+        if (empty($variants)) {
+            return null;
+        }
+
+        return Order::with(['product', 'variant'])
+            ->whereIn('customer_phone', $variants)
+            ->latest('id')
+            ->first();
+    }
+
+    protected function formatOrderStatusLabel(mixed $status): string
+    {
+        $statusValue = $status instanceof \App\Enums\OrderStatus ? $status->value : (string) $status;
+
+        return match ($statusValue) {
+            'PENDING' => 'MENUNGGU PEMBAYARAN',
+            'VERIFYING' => 'SEDANG DIVERIFIKASI',
+            'PAID' => 'LUNAS (AKTIF)',
+            'EXPIRED' => 'KEDALUWARSA',
+            'CANCELLED' => 'DIBATALKAN',
+            default => strtoupper($statusValue),
+        };
+    }
+
+    protected function formatOrderContextForAdmin(?Order $order, string $storeUrl): string
+    {
+        if (! $order) {
+            return '';
+        }
+
+        $statusLabel = $this->formatOrderStatusLabel($order->status);
+        $productName = $order->product?->name ?? 'Produk Digital';
+        $variantName = $order->variant?->name ?? '-';
+
+        return "Pesanan Terkait: #{$order->invoice_code} ({$productName} - {$variantName} | {$statusLabel})\n"
+            . "Panel Order: {$storeUrl}/admin/orders/{$order->id}\n";
+    }
+
+    protected function processPhoneOrderLookup(string $phone, string $name, string $storeName, string $storeUrl): array
+    {
+        $variants = $this->phoneVariants($phone);
+        $orders = empty($variants)
+            ? collect()
+            : Order::with(['product', 'variant'])
+                ->whereIn('customer_phone', $variants)
+                ->latest('id')
+                ->limit(3)
+                ->get();
+
+        if ($orders->isEmpty()) {
+            return [
+                'ok' => true,
+                'reply' => "*[CEK STATUS PESANAN]*\n\n"
+                    . "Belum ditemukan pesanan yang terdaftar pada nomor WhatsApp ini di {$storeName}.\n\n"
+                    . "Jika Anda checkout menggunakan nomor lain, silakan ketik *nomor invoice* Anda di sini.\n"
+                    . "Contoh: *INV-20261124-ABCDEF*",
+            ];
+        }
+
+        if ($orders->count() === 1) {
+            return $this->processOrderInquiry($phone, $name, $orders->first()->invoice_code, $storeName, $storeUrl);
+        }
+
+        $lines = ["*[PESANAN TERAKHIR ANDA DI {$storeName}]*\n"];
+        foreach ($orders as $idx => $order) {
+            $num = $idx + 1;
+            $productName = $order->product?->name ?? 'Produk Digital';
+            $variantName = $order->variant?->name ?? '-';
+            $statusLabel = $this->formatOrderStatusLabel($order->status);
+            $lines[] = "*{$num}. #{$order->invoice_code}*\n"
+                . "   {$productName} ({$variantName})\n"
+                . "   Status: *{$statusLabel}*\n"
+                . "   Link: {$storeUrl}/invoice/{$order->invoice_code}";
+        }
+
+        $lines[] = "\nKetik *nomor invoice* (contoh: *{$orders->first()->invoice_code}*) untuk melihat detail & link aksesnya.";
+
+        return [
+            'ok' => true,
+            'reply' => implode("\n", $lines),
+        ];
+    }
+
+    protected function processCatalogInquiry(string $storeName, string $storeUrl, ?string $keyword = null): ?array
+    {
+        $query = Product::with(['variants' => fn ($q) => $q->where('is_active', true)->orderBy('price')])
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name');
+
+        if ($keyword !== null) {
+            $cleanKeyword = trim($keyword);
+            if (strlen($cleanKeyword) < 2) {
+                return null;
+            }
+            $query->where(function ($q) use ($cleanKeyword) {
+                $q->where('name', 'like', "%{$cleanKeyword}%")
+                    ->orWhere('category', 'like', "%{$cleanKeyword}%");
+            });
+        }
+
+        $products = $query->limit(6)->get();
+
+        if ($products->isEmpty()) {
+            if ($keyword !== null) {
+                return null;
+            }
+
+            return [
+                'ok' => true,
+                'reply' => "*[KATALOG {$storeName}]*\n\n"
+                    . "Silakan lihat katalog produk lengkap dan stok terkini melalui website kami:\n{$storeUrl}",
+            ];
+        }
+
+        $header = $keyword !== null
+            ? "*[INFO PRODUK: " . strtoupper(trim($keyword)) . "]*"
+            : "*[KATALOG PRODUK {$storeName}]*";
+
+        $blocks = [$header . "\n"];
+
+        foreach ($products as $product) {
+            $variants = $product->variants;
+            $warrantyBadge = $product->has_warranty ? ' (Bergaransi)' : '';
+
+            if ($keyword !== null && $variants->isNotEmpty()) {
+                $variantLines = [];
+                foreach ($variants->take(4) as $variant) {
+                    $price = 'Rp ' . number_format($variant->price, 0, ',', '.');
+                    $variantLines[] = "   • {$variant->name}: *{$price}*";
+                }
+                $blocks[] = "*{$product->name}*{$warrantyBadge}\n"
+                    . implode("\n", $variantLines) . "\n"
+                    . "   Order: {$storeUrl}/p/{$product->slug}";
+            } else {
+                $minPrice = $variants->min('price');
+                $priceText = $minPrice !== null
+                    ? 'Mulai Rp ' . number_format((int) $minPrice, 0, ',', '.')
+                    : 'Lihat harga di web';
+                $blocks[] = "• *{$product->name}*{$warrantyBadge} — {$priceText}\n  {$storeUrl}/p/{$product->slug}";
+            }
+        }
+
+        $blocks[] = "\nPesan instan 24 jam di: {$storeUrl}\nKetik *CHAT ADMIN* jika butuh rekomendasi paket atau bantuan order.";
+
+        return [
+            'ok' => true,
+            'reply' => implode("\n", $blocks),
+        ];
     }
 
     protected function processOrderInquiry(string $phone, string $name, string $invoiceCode, string $storeName, string $storeUrl): array
@@ -576,10 +768,12 @@ class WhatsAppBotService
 
     protected function processIssueReport(string $phone, string $name, string $messageText, ?string $invoiceCode, string $storeName): array
     {
+        $storeUrl = config('app.url', 'https://digipoint.synemax.web.id');
         $order = null;
         if ($invoiceCode) {
-            $order = Order::where('invoice_code', $invoiceCode)->first();
+            $order = Order::with(['product', 'variant'])->where('invoice_code', $invoiceCode)->first();
         }
+        $latestPhoneOrder = $order ?? $this->findLatestOrderByPhone($phone);
 
         $feedback = BotFeedback::create([
             'telegram_user_id' => "wa:{$phone}",
@@ -587,7 +781,7 @@ class WhatsAppBotService
             'sender_name' => $name,
             'category' => 'ISSUE_REPORT',
             'invoice_code' => $invoiceCode,
-            'order_id' => $order?->id,
+            'order_id' => $order?->id ?? $latestPhoneOrder?->id,
             'message' => $messageText,
             'bot_response' => 'Tiket kendala dicatat via WhatsApp Bot dan diteruskan ke admin.',
             'status' => 'FLAGGED',
@@ -602,6 +796,7 @@ class WhatsAppBotService
                 . "Nomor Tiket: #{$ticketCode}\n"
                 . "Pelapor: {$name} (+{$phone})\n"
                 . ($invoiceCode ? "Invoice: {$invoiceCode}\n" : "")
+                . $this->formatOrderContextForAdmin($latestPhoneOrder, $storeUrl)
                 . "Pesan: {$messageText}\n"
                 . "Tautan Chat WA: https://wa.me/{$phone}";
 
@@ -610,12 +805,15 @@ class WhatsAppBotService
             Log::warning('[WhatsAppBot] Failed to alert admin: ' . $e->getMessage());
         }
 
+        $quickTip = $this->getIssueTroubleshootingTip(strtolower($messageText));
+
         $reply = "*[LAPORAN KENDALA DITERIMA]*\n\n"
             . "- Nomor Tiket: *#{$ticketCode}*\n"
             . ($invoiceCode ? "- Nomor Invoice: *{$invoiceCode}*\n" : "")
             . "- Waktu: " . now()->format('d M Y, H:i') . " WIB\n\n"
-            . "Laporan Anda telah berhasil dicatat ke antrean garansi dan diteruskan ke tim pengelola {$storeName}.\n\n"
-            . "Tim kami akan meninjau kendala ini secepatnya. Jika diperlukan data tambahan, admin akan menghubungi Anda langsung melalui WhatsApp ini.";
+            . ($quickTip ? "*Langkah Cepat yang Bisa Dicoba:*\n{$quickTip}\n\n" : '')
+            . "Laporan Anda telah dicatat ke antrean garansi dan diteruskan ke tim {$storeName}.\n"
+            . "Jika kendala masih berlanjut, ketik *CHAT ADMIN* untuk langsung terhubung dengan admin kami.";
 
         return [
             'ok' => true,
@@ -623,15 +821,36 @@ class WhatsAppBotService
         ];
     }
 
+    protected function getIssueTroubleshootingTip(string $lowerText): ?string
+    {
+        if (str_contains($lowerText, 'limit') || str_contains($lowerText, 'penuh')) {
+            return "Tutup aplikasi secara penuh (Force Close), tunggu 2-5 menit untuk pelepasan sesi perangkat sebelumnya, dan pastikan hanya menonton di 1 perangkat sesuai paket.";
+        }
+
+        if (str_contains($lowerText, 'password') || str_contains($lowerText, 'login') || str_contains($lowerText, 'masuk')) {
+            return "Pastikan tidak ada spasi berlebih saat copy-paste email/password serta perhatikan huruf kapital & PIN profil pada halaman invoice.";
+        }
+
+        if (str_contains($lowerText, 'link') || str_contains($lowerText, 'undang') || str_contains($lowerText, 'invite')) {
+            return "Pastikan link dibuka pada akun email region Indonesia yang tidak sedang tergabung di grup keluarga lain dalam 12 bulan terakhir.";
+        }
+
+        return null;
+    }
+
     protected function processHumanHandoff(string $phone, string $name, string $messageText, string $storeName): array
     {
         $this->startHumanHandoff($phone);
+        $storeUrl = config('app.url', 'https://digipoint.synemax.web.id');
+        $latestOrder = $this->findLatestOrderByPhone($phone);
 
         $feedback = BotFeedback::create([
             'telegram_user_id' => "wa:{$phone}",
             'telegram_username' => $phone,
             'sender_name' => $name,
             'category' => 'FEEDBACK',
+            'invoice_code' => $latestOrder?->invoice_code,
+            'order_id' => $latestOrder?->id,
             'message' => $messageText,
             'bot_response' => 'Percakapan dialihkan ke admin. Bot dijeda untuk chat ini.',
             'status' => 'FLAGGED',
@@ -644,8 +863,9 @@ class WhatsAppBotService
             $adminAlert = "💬 [PERMINTAAN CHAT ADMIN WA]\n"
                 . "ID Pesan: #{$ticketCode}\n"
                 . "Dari: {$name} (+{$phone})\n"
+                . $this->formatOrderContextForAdmin($latestOrder, $storeUrl)
                 . "Isi Pesan: {$messageText}\n"
-                . "Status Bot: Dijeda otomatis (Menunggu balasan admin)\n"
+                . "Status Bot: Dijeda (ketik /bot atau /selesai di WA jika sudah selesai)\n"
                 . "Balas Sekarang: https://wa.me/{$phone}";
 
             $notifier->send($adminAlert);
@@ -671,12 +891,16 @@ class WhatsAppBotService
         ];
     }
 
-    protected function forwardHumanChatMessage(string $phone, string $name, string $messageText): void
+    protected function forwardHumanChatMessage(string $phone, string $name, string $messageText, string $storeUrl = ''): void
     {
         try {
+            $storeUrl = $storeUrl ?: config('app.url', 'https://digipoint.synemax.web.id');
+            $latestOrder = $this->findLatestOrderByPhone($phone);
+
             $notifier = app(AdminNotifier::class);
             $adminAlert = "💬 [CHAT MASUK WA - MODE ADMIN]\n"
                 . "Dari: {$name} (+{$phone})\n"
+                . $this->formatOrderContextForAdmin($latestOrder, $storeUrl)
                 . "Pesan: {$messageText}\n"
                 . "Balas di WA: https://wa.me/{$phone}";
 
@@ -686,17 +910,21 @@ class WhatsAppBotService
         }
     }
 
-    protected function getFaqText(string $storeName): string
+    protected function getFaqText(string $storeName, ?string $businessHours = null): string
     {
+        $hoursText = trim((string) $businessHours) !== ''
+            ? trim((string) $businessHours)
+            : '07.00 - 22.00 WIB setiap hari';
+
         return "*[PANDUAN & PERTANYAAN UMUM {$storeName}]*\n\n"
             . "*1. Berapa lama pesanan dikirim?*\n"
             . "Akun dengan stok instan dikirim otomatis dalam beberapa detik setelah status LUNAS. Untuk tipe aktivasi/link dikirim dalam 5-15 menit.\n\n"
             . "*2. Apakah ada garansi produk?*\n"
             . "Semua layanan bergaransi penuh selama periode langganan aktif. Jika akun mengalami limit atau kendala, laporkan melalui format KENDALA.\n\n"
             . "*3. Bagaimana cara cek rincian akun?*\n"
-            . "Ketik nomor invoice Anda di sini (contoh: INV-20261124-ABCDEF) atau buka link invoice dari email/website.\n\n"
-            . "*4. Jam Operasional & Pemrosesan Pesanan?*\n"
-            . "Operasional admin aktif pukul 07.00 - 22.00 WIB setiap hari. Pesanan yang masuk di atas pukul 22.00 WIB akan diverifikasi dan diproses mulai pukul 07.00 WIB esok hari.\n\n"
+            . "Ketik *1* (cek otomatis via nomor ini) atau kirim nomor invoice Anda di sini (contoh: INV-20261124-ABCDEF).\n\n"
+            . "*4. Jam Operasional Admin?*\n"
+            . "Operasional admin aktif pada {$hoursText}. Pemesanan di website tetap diproses instan 24 jam untuk stok otomatis.\n\n"
             . "Ketik *MENU* untuk kembali ke pilihan utama.";
     }
 
@@ -704,7 +932,8 @@ class WhatsAppBotService
     {
         return "Halo {$name}, pesan Anda diterima di Layanan Otomatis {$storeName}.\n\n"
             . "Untuk respon instan, silakan pilih:\n"
-            . "- Ketik *kode invoice* Anda (contoh: INV-20261124-ABCDEF) untuk cek status pesanan\n"
+            . "- Ketik *1* atau *kode invoice* (INV-...) untuk cek status pesanan\n"
+            . "- Ketik *KATALOG* atau nama produk untuk cek harga & paket\n"
             . "- Ketik *KENDALA [Nomor Invoice] [Masalah]* untuk klaim garansi\n"
             . "- Ketik *FAQ* untuk pertanyaan umum\n"
             . "- Ketik *CHAT ADMIN* untuk langsung terhubung dengan admin\n"

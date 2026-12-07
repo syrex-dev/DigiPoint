@@ -269,4 +269,130 @@ class WhatsAppBotTest extends TestCase
             'phone' => '6281299998888',
         ]);
     }
+
+    public function test_whatsapp_webhook_looks_up_orders_by_sender_phone_on_shortcut_1(): void
+    {
+        $product = Product::create([
+            'name' => 'Canva Pro',
+            'slug' => 'canva-pro',
+            'type' => 'DESIGN',
+            'is_active' => true,
+        ]);
+
+        $variant = ProductVariant::create([
+            'product_id' => $product->id,
+            'name' => '1 Tahun Private',
+            'type' => \App\Enums\OrderType::BUY,
+            'delivery_type' => \App\Enums\DeliveryType::INVITE,
+            'price' => 25000,
+            'is_active' => true,
+        ]);
+
+        Order::create([
+            'invoice_code' => 'INV-20261208-PHONE1',
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'order_type' => \App\Enums\OrderType::BUY,
+            'customer_name' => 'Dina',
+            'customer_phone' => '081255566677',
+            'payment_method_label' => 'QRIS',
+            'base_price' => 25000,
+            'unique_code' => 111,
+            'total_amount' => 25111,
+            'status' => OrderStatus::VERIFYING,
+            'payment_expires_at' => now()->addMinutes(15),
+            'quota_date' => now()->toDateString(),
+        ]);
+
+        $response = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '6281255566677',
+            'name' => 'Dina',
+            'message' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $reply = $response->json('reply');
+        $this->assertStringContainsString('INV-20261208-PHONE1', $reply);
+        $this->assertStringContainsString('SEDANG DIVERIFIKASI', $reply);
+    }
+
+    public function test_whatsapp_webhook_shows_catalog_and_searches_products(): void
+    {
+        $product = Product::create([
+            'name' => 'Netflix Ultra HD',
+            'slug' => 'netflix-uhd',
+            'category' => 'Streaming',
+            'is_active' => true,
+            'has_warranty' => true,
+        ]);
+
+        ProductVariant::create([
+            'product_id' => $product->id,
+            'name' => '1 Bulan 1P1U',
+            'type' => \App\Enums\OrderType::RENT,
+            'delivery_type' => \App\Enums\DeliveryType::STOCK,
+            'price' => 32000,
+            'is_active' => true,
+        ]);
+
+        $catalogRes = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628123456789',
+            'name' => 'Buyer',
+            'message' => 'katalog',
+        ]);
+
+        $catalogRes->assertStatus(200);
+        $this->assertStringContainsString('Netflix Ultra HD', $catalogRes->json('reply'));
+        $this->assertStringContainsString('Rp 32.000', $catalogRes->json('reply'));
+
+        $searchRes = $this->postJson('/api/whatsapp/webhook', [
+            'from' => '628123456789',
+            'name' => 'Buyer',
+            'message' => 'harga netflix',
+        ]);
+
+        $searchRes->assertStatus(200);
+        $this->assertStringContainsString('1 Bulan 1P1U', $searchRes->json('reply'));
+        $this->assertStringContainsString('Rp 32.000', $searchRes->json('reply'));
+    }
+
+    public function test_admin_can_reply_via_whatsapp_and_resume_bot_from_feedback_panel(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        Http::fake([
+            'http://127.0.0.1:3100/send' => Http::response(['ok' => true], 200),
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
+        ]);
+
+        // Buyer enters admin chat mode
+        $this->postJson('/api/whatsapp/webhook', [
+            'from' => '6281999888777',
+            'name' => 'Lia',
+            'message' => 'chat dengan admin',
+        ])->assertStatus(200);
+
+        $feedback = BotFeedback::where('telegram_user_id', 'wa:6281999888777')->firstOrFail();
+
+        // Admin sends reply directly from panel
+        $replyRes = $this->actingAs($admin)->post("/admin/bot-feedbacks/{$feedback->id}/reply-wa", [
+            'message' => 'Halo kak Lia, pesanan sudah kami cek ya.',
+            'resume_bot' => false,
+        ]);
+
+        $replyRes->assertRedirect();
+        $replyRes->assertSessionHas('success');
+
+        $feedback->refresh();
+        $this->assertSame('RESOLVED', $feedback->status);
+        $this->assertStringContainsString('Halo kak Lia, pesanan sudah kami cek ya.', (string) $feedback->admin_note);
+
+        // Bot is still paused after reply when resume_bot is false
+        $this->assertTrue(app(WhatsAppBotService::class)->isInHumanHandoff('6281999888777'));
+
+        // Admin clicks "Aktifkan Bot Kembali"
+        $resumeRes = $this->actingAs($admin)->post("/admin/bot-feedbacks/{$feedback->id}/resume-bot");
+        $resumeRes->assertRedirect();
+        $this->assertFalse(app(WhatsAppBotService::class)->isInHumanHandoff('6281999888777'));
+    }
 }

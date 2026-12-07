@@ -147,6 +147,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/bot-feedbacks', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'index'])->name('bot-feedbacks.index');
         Route::post('/bot-feedbacks/cleanup', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'cleanup'])->name('bot-feedbacks.cleanup');
         Route::patch('/bot-feedbacks/{feedback}/status', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'updateStatus'])->name('bot-feedbacks.update-status');
+        Route::post('/bot-feedbacks/{feedback}/reply-wa', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'replyWhatsApp'])->name('bot-feedbacks.reply-wa');
+        Route::post('/bot-feedbacks/{feedback}/resume-bot', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'resumeWhatsAppBot'])->name('bot-feedbacks.resume-bot');
         Route::delete('/bot-feedbacks/{feedback}', [\App\Http\Controllers\Admin\AdminBotFeedbackController::class, 'destroy'])->name('bot-feedbacks.destroy');
     });
 

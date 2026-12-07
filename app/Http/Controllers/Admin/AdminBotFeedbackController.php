@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BotFeedback;
 use App\Models\Setting;
+use App\Services\WhatsApp\WhatsAppBotService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class AdminBotFeedbackController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, WhatsAppBotService $waBotService): Response
     {
         $category = $request->query('category', 'all');
         $status = $request->query('status', 'all');
@@ -40,6 +41,15 @@ class AdminBotFeedbackController extends Controller
         }
 
         $feedbacks = $query->paginate(20)->withQueryString();
+        $feedbacks->getCollection()->transform(function (BotFeedback $fb) use ($waBotService) {
+            $isWa = str_starts_with((string) $fb->telegram_user_id, 'wa:');
+            $waPhone = $isWa ? substr((string) $fb->telegram_user_id, 3) : null;
+            $fb->setAttribute('channel', $isWa ? 'whatsapp' : ($fb->telegram_user_id === 'Web In-App Chat' ? 'web' : 'telegram'));
+            $fb->setAttribute('wa_phone', $waPhone);
+            $fb->setAttribute('wa_handoff_active', $waPhone ? $waBotService->isInHumanHandoff($waPhone) : false);
+
+            return $fb;
+        });
 
         $stats = [
             'total' => BotFeedback::count(),
@@ -65,6 +75,8 @@ class AdminBotFeedbackController extends Controller
                 'hasToken' => ! empty($setting->telegram_bot_token),
                 'adminChatConfigured' => ! empty($setting->telegram_chat_id),
                 'retentionDays' => (int) ($setting->feedback_retention_days ?? 30),
+                'waBotConnected' => (bool) $setting->whatsapp_bot_active,
+                'waBotPhone' => $setting->whatsapp_bot_phone,
             ],
         ]);
     }
@@ -97,6 +109,60 @@ class AdminBotFeedbackController extends Controller
         ]);
 
         return back()->with('success', "Status tiket #TKT-{$feedback->id} berhasil diperbarui.");
+    }
+
+    public function replyWhatsApp(Request $request, BotFeedback $feedback, WhatsAppBotService $waBotService): RedirectResponse
+    {
+        if (! str_starts_with((string) $feedback->telegram_user_id, 'wa:')) {
+            return back()->with('error', 'Tiket ini bukan berasal dari percakapan WhatsApp.');
+        }
+
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:2000'],
+            'resume_bot' => ['nullable', 'boolean'],
+        ]);
+
+        $phone = substr((string) $feedback->telegram_user_id, 3);
+        $res = $waBotService->sendTextMessage($phone, $validated['message']);
+
+        if (empty($res['ok'])) {
+            return back()->with('error', $res['message'] ?? 'Gagal mengirim pesan WhatsApp ke pembeli.');
+        }
+
+        if ($request->boolean('resume_bot')) {
+            $waBotService->endHumanHandoff($phone);
+        } else {
+            $waBotService->startHumanHandoff($phone);
+        }
+
+        $existingNote = trim((string) $feedback->admin_note);
+        $replyLog = '[Balasan WA ' . now()->format('d/m H:i') . ']: ' . $validated['message'];
+        $feedback->update([
+            'status' => 'RESOLVED',
+            'admin_note' => $existingNote ? "{$existingNote}\n{$replyLog}" : $replyLog,
+        ]);
+
+        $suffix = $request->boolean('resume_bot')
+            ? ' dan bot otomatis diaktifkan kembali.'
+            : ' (bot tetap dijeda untuk chat admin).';
+
+        return back()->with('success', "Balasan WhatsApp berhasil dikirim ke +{$phone}{$suffix}");
+    }
+
+    public function resumeWhatsAppBot(BotFeedback $feedback, WhatsAppBotService $waBotService): RedirectResponse
+    {
+        if (! str_starts_with((string) $feedback->telegram_user_id, 'wa:')) {
+            return back()->with('error', 'Tiket ini bukan berasal dari percakapan WhatsApp.');
+        }
+
+        $phone = substr((string) $feedback->telegram_user_id, 3);
+        $waBotService->endHumanHandoff($phone);
+
+        if ($feedback->status === 'FLAGGED') {
+            $feedback->update(['status' => 'RESOLVED']);
+        }
+
+        return back()->with('success', "Bot WhatsApp otomatis diaktifkan kembali untuk +{$phone}.");
     }
 
     public function destroy(BotFeedback $feedback): RedirectResponse
